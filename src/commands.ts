@@ -10900,6 +10900,16 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'flow-sequences',
+        path: ['flowSequences'],
+        location: 'body',
+        required: false,
+        description:
+          "Replaces the plan's flow sequences. Omit to leave them unchanged; send an empty array to remove them all. A sequence sent with the `id` a read returned keeps its identity.",
+        valueKind: 'array',
+        repeatable: false,
+      },
+      {
         name: 'personas',
         path: ['personas'],
         location: 'body',
