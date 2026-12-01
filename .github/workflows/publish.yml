@@ -34,12 +34,14 @@ concurrency:
   group: publish-cli
   cancel-in-progress: false
 
-# The publish authenticates to npm with NODE_AUTH_TOKEN, not with the GitHub
-# token, so read is all this needs: check out the ref, build it, push the tarball
-# to a registry that is not GitHub. Unlike `publish-npm.yml`, nothing here
-# uploads a release asset.
+# Read is all the GitHub token needs: check out the ref, build it, push the
+# tarball to a registry that is not GitHub. Unlike `publish-npm.yml`, nothing
+# here uploads a release asset. `id-token: write` lets npm publish through
+# trusted publishing (OIDC); npm falls back to NODE_AUTH_TOKEN when no trusted
+# publisher is configured.
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -59,6 +61,18 @@ jobs:
           version: '10.30.1'
 
       - run: pnpm install --frozen-lockfile
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Use an npm that can publish with OIDC
+        run: |
+          set -euo pipefail
+          current=$(npm --version)
+          if node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$current"; then
+            echo "npm $current can publish with OIDC"
+          else
+            npm install -g npm@11.6.2
+            echo "npm $current is too old for OIDC; now $(npm --version)"
+          fi
 
       - name: Build
         run: pnpm build
