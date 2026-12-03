@@ -6,7 +6,7 @@ roark\-metric\-pronunciation\-list\-entries\-replace \- Replace the words of a p
 .B roark metric pronunciation\-list entries replace
 \fIlist\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Replaces every word in the list with the ones sent, in one step: send the whole list, not a change. An empty array clears it. Lists belong to the organization, so this changes scoring for every project that uses the list. An entry sent without `ipa` keeps the IPA its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `ipa` where it is wrong. A word is only scored once it has IPA. Roark's SYSTEM lists can't be changed (403). A list managed by config as code (`configManaged: true`) returns 409: change it in the config file that declares it.
+Replaces every word in the list with the ones sent, in one step: send the whole list, not a change. An empty array clears it. Lists belong to the organization, so this changes scoring for every project that uses the list. An entry can list several accepted pronunciations in `pronunciations`, each `{ "ipa": "..." }`, and the agent passes if it matches any of them. An entry sent without `pronunciations` (or with an empty array) keeps the pronunciations its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `pronunciations` where it is wrong. A word is only scored once it has a pronunciation. Roark's SYSTEM lists can't be changed (403). A list managed by config as code (`configManaged: true`) returns 409: change it in the config file that declares it.
 .SH "API"
 PUT /v1/metric/pronunciation\-lists/{listId}/entries
 .SH "ARGUMENTS"
