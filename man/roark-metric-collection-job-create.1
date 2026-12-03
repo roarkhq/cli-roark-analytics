@@ -22,6 +22,9 @@ Metric definitions to collect. Max 20 per request. Required unless policyId is g
 .TP
 \fB\-\-policy\-id\fR \fI<value>\fR
 Optional. A metric policy (collector) whose settings to score with: each metric runs at the version that policy runs it at, with its per\-collector setting (such as the properties Property Verification checks), instead of the metric's default. A metric the policy runs at its default runs at its default here too. The policy's conditions are not applied: the listed conversations are scored as given. Use it to re\-score past conversations after changing a policy's settings. Optional.
+.TP
+\fB\-\-source\-values\fR \fI<value>\fR
+Where thresholds get the figures they compare. `MEASURE` (default) measures their source metrics again in the job. `STORED` compares the figures already stored for each conversation with the threshold's current limit and measures nothing, so it costs nothing: use it after changing a limit. `STORED` takes thresholds (and other metrics derived from another metric) only; a conversation with no stored figure is skipped. One of: STORED, MEASURE. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR

@@ -356,6 +356,7 @@ roark completion fish | source
 | -------------------------------------------------------------------------------- | -------------------------------------- |
 | `roark metric collection-job cancel <job-id>`                                    | Cancel a metric collection job         |
 | `roark metric collection-job create`                                             | Create and run a metric collection job |
+| `roark metric collection-job estimate`                                           | Estimate a metric collection job       |
 | `roark metric collection-job get <job-id>`                                       | Get a metric collection job            |
 | `roark metric collection-job list`                                               | List metric collection jobs            |
 | `roark metric definition create --data '{ ... }'`                                | Create a metric definition             |
