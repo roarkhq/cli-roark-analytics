@@ -6,7 +6,7 @@ roark\-metric\-pronunciation\-list\-create \- Create a pronunciation list
 .B roark metric pronunciation\-list create
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Creates a pronunciation list for your organization, optionally with its words. Every project in the organization can use it. Point a pronunciation metric at it with `settings.pronunciation` on a metric policy or run plan metric. An entry sent without `ipa` keeps the IPA its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `ipa` where it is wrong. A word is only scored once it has IPA.
+Creates a pronunciation list for your organization, optionally with its words. Every project in the organization can use it. Point a pronunciation metric at it with `settings.pronunciation` on a metric policy or run plan metric. An entry can list several accepted pronunciations in `pronunciations`, each `{ "ipa": "..." }`, and the agent passes if it matches any of them. An entry sent without `pronunciations` (or with an empty array) keeps the pronunciations its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `pronunciations` where it is wrong. A word is only scored once it has a pronunciation.
 .SH "API"
 POST /v1/metric/pronunciation\-lists
 .SH "OPTIONS"

@@ -8312,7 +8312,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/metric/pronunciation-lists',
     summary: 'Create a pronunciation list',
     description:
-      'Creates a pronunciation list for your organization, optionally with its words. Every project in the organization can use it. Point a pronunciation metric at it with `settings.pronunciation` on a metric policy or run plan metric. An entry sent without `ipa` keeps the IPA its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `ipa` where it is wrong. A word is only scored once it has IPA.',
+      'Creates a pronunciation list for your organization, optionally with its words. Every project in the organization can use it. Point a pronunciation metric at it with `settings.pronunciation` on a metric policy or run plan metric. An entry can list several accepted pronunciations in `pronunciations`, each `{ "ipa": "..." }`, and the agent passes if it matches any of them. An entry sent without `pronunciations` (or with an empty array) keeps the pronunciations its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `pronunciations` where it is wrong. A word is only scored once it has a pronunciation.',
     positionals: [],
     flags: [
       {
@@ -8392,7 +8392,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/metric/pronunciation-lists/{listId}/entries',
     summary: 'Replace the words of a pronunciation list',
     description:
-      "Replaces every word in the list with the ones sent, in one step: send the whole list, not a change. An empty array clears it. Lists belong to the organization, so this changes scoring for every project that uses the list. An entry sent without `ipa` keeps the IPA its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `ipa` where it is wrong. A word is only scored once it has IPA. Roark's SYSTEM lists can't be changed (403). A list managed by config as code (`configManaged: true`) returns 409: change it in the config file that declares it.",
+      'Replaces every word in the list with the ones sent, in one step: send the whole list, not a change. An empty array clears it. Lists belong to the organization, so this changes scoring for every project that uses the list. An entry can list several accepted pronunciations in `pronunciations`, each `{ "ipa": "..." }`, and the agent passes if it matches any of them. An entry sent without `pronunciations` (or with an empty array) keeps the pronunciations its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `pronunciations` where it is wrong. A word is only scored once it has a pronunciation. Roark\'s SYSTEM lists can\'t be changed (403). A list managed by config as code (`configManaged: true`) returns 409: change it in the config file that declares it.',
     positionals: [
       {
         name: 'list-id',
@@ -8425,7 +8425,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'get',
     httpPath: '/v1/metric/pronunciation-lists/{listId}',
     summary: 'Get a pronunciation list',
-    description: 'Returns one pronunciation list with its words and their IPA.',
+    description: 'Returns one pronunciation list with its words and their accepted pronunciations in IPA.',
     positionals: [
       {
         name: 'list-id',
