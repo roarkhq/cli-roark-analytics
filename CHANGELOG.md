@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.92.1](https://github.com/roarkhq/cli-roark-analytics/compare/v0.92.0...v0.92.1) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* release 0.92.1, the first publish through npm trusted publishing
+
 ## [0.92.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.91.0...v0.92.0) (2026-12-01)
 
 
