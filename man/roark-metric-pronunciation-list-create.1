@@ -1,0 +1,102 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-METRIC\-PRONUNCIATION\-LIST\-CREATE" "1" "" "roark-metric-pronunciation-list-create" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-metric\-pronunciation\-list\-create \- Create a pronunciation list
+.SH "SYNOPSIS"
+.B roark metric pronunciation\-list create
+[\fIoptions\fR]
+.SH "DESCRIPTION"
+Creates a pronunciation list for your organization, optionally with its words. Every project in the organization can use it. Point a pronunciation metric at it with `settings.pronunciation` on a metric policy or run plan metric. An entry sent without `ipa` keeps the IPA its word already has in the list, or gets one suggested for the list language; the response shows what was filled in, so check it and send your own `ipa` where it is wrong. A word is only scored once it has IPA.
+.SH "API"
+POST /v1/metric/pronunciation\-lists
+.SH "OPTIONS"
+.TP
+\fB\-\-name\fR \fI<value>\fR
+Name, unique in the organization Required.
+.TP
+\fB\-\-language\fR \fI<value>\fR
+BCP 47 language tag, such as en\-US, en\-GB or hi\-IN. Fixed once the list exists: make a separate list per language or accent. Required.
+.TP
+\fB\-\-description\fR \fI<value>\fR
+Optional note on what the list covers Optional.
+.TP
+\fB\-\-entries\fR \fI<value>\fR
+The words to score, at most 500, in the order to show them. Each word can be listed once (case does not matter). Optional.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark metric pronunciation\-list create \-\-name <value> \-\-language <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)
