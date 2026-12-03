@@ -8349,7 +8349,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'The words to score, at most 500, in the order to show them. Each word can be listed once (case does not matter).',
+          'The words and phrases to score, at most 500, in the order to show them. Each can be listed once (case does not matter).',
         valueKind: 'array',
         repeatable: false,
       },
@@ -8406,7 +8406,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: true,
         description:
-          'The words to score, at most 500, in the order to show them. Each word can be listed once (case does not matter).',
+          'The words and phrases to score, at most 500, in the order to show them. Each can be listed once (case does not matter).',
         valueKind: 'array',
         repeatable: false,
       },
