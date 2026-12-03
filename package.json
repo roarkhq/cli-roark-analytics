@@ -194,6 +194,7 @@
     "./man/roark-live-report-update.1",
     "./man/roark-metric-collection-job-cancel.1",
     "./man/roark-metric-collection-job-create.1",
+    "./man/roark-metric-collection-job-estimate.1",
     "./man/roark-metric-collection-job-get.1",
     "./man/roark-metric-collection-job-list.1",
     "./man/roark-metric-definition-create.1",

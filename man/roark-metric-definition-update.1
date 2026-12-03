@@ -6,7 +6,7 @@ roark\-metric\-definition\-update \- Update a metric definition
 .B roark metric definition update
 \fIid\-or\-slug\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Update the editable subset of a custom metric definition, addressed by its UUID or its stable `slug`. Only the supplied fields are changed; omitted fields are left unchanged. Every update creates a new immutable version; the response carries the advanced `versionId`. Immutable fields (scope, outputType, calcType, …) are rejected, and which fields are editable depends on the metric (e.g. derived metrics only allow `name`). Roark's own metrics are rejected here: this endpoint edits the shared definition, which every workspace sees. To change one for your workspace alone, edit its variant with PUT /v1/metric/definitions/{idOrSlug}/variants/{variantId}, which forks it for you and leaves every other workspace on the original.
+Update the editable subset of a custom metric definition, addressed by its UUID or its stable `slug`. Only the supplied fields are changed; omitted fields are left unchanged. Every update creates a new immutable version; the response carries the advanced `versionId`. Immutable fields (scope, outputType, calcType, …) are rejected, and which fields are editable depends on the metric (e.g. derived metrics only allow `name`). A threshold also takes a new `operator` and `thresholdValue`: the threshold keeps its id, and everything that uses it grades against the new limit from then on. Roark's own metrics are rejected here: this endpoint edits the shared definition, which every workspace sees. To change one for your workspace alone, edit its variant with PUT /v1/metric/definitions/{idOrSlug}/variants/{variantId}, which forks it for you and leaves every other workspace on the original.
 .SH "API"
 PUT /v1/metric/definitions/{idOrSlug}
 .SH "ARGUMENTS"
@@ -83,6 +83,12 @@ How many times to send the request before recording an error: once, plus retries
 .TP
 \fB\-\-change\-reason\fR \fI<value>\fR
 Optional free\-text audit note recorded on the new version. Optional.
+.TP
+\fB\-\-operator\fR \fI<value>\fR
+New comparison (THRESHOLD only). Changes the threshold everywhere it is used: every collector, run plan, flow and alert on it grades against the new rule from now on. Values already recorded stay as they are. A threshold name that was generated from its rule is rewritten; a name you gave it is kept. Refused with 403 for a Roark threshold or one managed in config as code, and 409 when another threshold in the project already has the new rule. One of: GREATER_THAN, GREATER_THAN_OR_EQUALS, LESS_THAN, LESS_THAN_OR_EQUALS, EQUALS, NOT_EQUALS. Optional.
+.TP
+\fB\-\-threshold\-value\fR \fI<value>\fR
+New limit (THRESHOLD only), in the source metric's storage unit, as in `threshold.thresholdValue`. Omit `operator` to keep the current comparison. Optional.
 .TP
 \fB\-\-slug\fR \fI<value>\fR
 Optional.
