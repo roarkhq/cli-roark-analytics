@@ -352,26 +352,32 @@ roark completion fish | source
 
 ### metric
 
-| Command                                                                          | Description                            |
-| -------------------------------------------------------------------------------- | -------------------------------------- |
-| `roark metric collection-job cancel <job-id>`                                    | Cancel a metric collection job         |
-| `roark metric collection-job create`                                             | Create and run a metric collection job |
-| `roark metric collection-job estimate`                                           | Estimate a metric collection job       |
-| `roark metric collection-job get <job-id>`                                       | Get a metric collection job            |
-| `roark metric collection-job list`                                               | List metric collection jobs            |
-| `roark metric definition create --data '{ ... }'`                                | Create a metric definition             |
-| `roark metric definition list`                                                   | List metric definitions                |
-| `roark metric definition update <id-or-slug> --http-request.url <value>`         | Update a metric definition             |
-| `roark metric policy create --name <value> --modality <value> --metrics <value>` | Create a metric policy                 |
-| `roark metric policy delete <policy-id>`                                         | Delete a metric policy                 |
-| `roark metric policy get <policy-id>`                                            | Get a metric policy                    |
-| `roark metric policy list`                                                       | List metric policies                   |
-| `roark metric policy update <policy-id>`                                         | Update a metric policy                 |
-| `roark metric variant create <id-or-slug> --name <value>`                        | Create a metric variant                |
-| `roark metric variant delete <id-or-slug> <variant-id>`                          | Delete a metric variant                |
-| `roark metric variant get <id-or-slug> <variant-id>`                             | Get a metric variant                   |
-| `roark metric variant list <id-or-slug>`                                         | List a metric's variants               |
-| `roark metric variant update <id-or-slug> <variant-id>`                          | Update a metric variant                |
+| Command                                                                          | Description                               |
+| -------------------------------------------------------------------------------- | ----------------------------------------- |
+| `roark metric collection-job cancel <job-id>`                                    | Cancel a metric collection job            |
+| `roark metric collection-job create`                                             | Create and run a metric collection job    |
+| `roark metric collection-job estimate`                                           | Estimate a metric collection job          |
+| `roark metric collection-job get <job-id>`                                       | Get a metric collection job               |
+| `roark metric collection-job list`                                               | List metric collection jobs               |
+| `roark metric definition create --data '{ ... }'`                                | Create a metric definition                |
+| `roark metric definition list`                                                   | List metric definitions                   |
+| `roark metric definition update <id-or-slug> --http-request.url <value>`         | Update a metric definition                |
+| `roark metric policy create --name <value> --modality <value> --metrics <value>` | Create a metric policy                    |
+| `roark metric policy delete <policy-id>`                                         | Delete a metric policy                    |
+| `roark metric policy get <policy-id>`                                            | Get a metric policy                       |
+| `roark metric policy list`                                                       | List metric policies                      |
+| `roark metric policy update <policy-id>`                                         | Update a metric policy                    |
+| `roark metric pronunciation-list create --name <value> --language <value>`       | Create a pronunciation list               |
+| `roark metric pronunciation-list delete <list-id>`                               | Delete a pronunciation list               |
+| `roark metric pronunciation-list entries replace <list-id> --entries <value>`    | Replace the words of a pronunciation list |
+| `roark metric pronunciation-list get <list-id>`                                  | Get a pronunciation list                  |
+| `roark metric pronunciation-list list`                                           | List pronunciation lists                  |
+| `roark metric pronunciation-list update <list-id>`                               | Update a pronunciation list               |
+| `roark metric variant create <id-or-slug> --name <value>`                        | Create a metric variant                   |
+| `roark metric variant delete <id-or-slug> <variant-id>`                          | Delete a metric variant                   |
+| `roark metric variant get <id-or-slug> <variant-id>`                             | Get a metric variant                      |
+| `roark metric variant list <id-or-slug>`                                         | List a metric's variants                  |
+| `roark metric variant update <id-or-slug> <variant-id>`                          | Update a metric variant                   |
 
 ### phone-number
 

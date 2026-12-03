@@ -208,6 +208,12 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark metric policy get <policy-id>` - Get a metric policy
 - `roark metric policy list` - List metric policies
 - `roark metric policy update <policy-id>` - Update a metric policy
+- `roark metric pronunciation-list create --name <value> --language <value>` - Create a pronunciation list
+- `roark metric pronunciation-list delete <list-id>` - Delete a pronunciation list
+- `roark metric pronunciation-list entries replace <list-id> --entries <value>` - Replace the words of a pronunciation list
+- `roark metric pronunciation-list get <list-id>` - Get a pronunciation list
+- `roark metric pronunciation-list list` - List pronunciation lists
+- `roark metric pronunciation-list update <list-id>` - Update a pronunciation list
 - `roark metric variant create <id-or-slug> --name <value>` - Create a metric variant
 - `roark metric variant delete <id-or-slug> <variant-id>` - Delete a metric variant
 - `roark metric variant get <id-or-slug> <variant-id>` - Get a metric variant
