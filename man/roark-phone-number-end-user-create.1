@@ -1,0 +1,129 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-PHONE\-NUMBER\-END\-USER\-CREATE" "1" "" "roark-phone-number-end-user-create" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-phone\-number\-end\-user\-create \- Submit the end user
+.SH "SYNOPSIS"
+.B roark phone\-number end\-user create
+[\fIoptions\fR]
+.SH "DESCRIPTION"
+Puts the end user on file for a country whose numbers must be registered to one (Malta) and hands it to the carrier. Upload each document first. Once the response says ready, Maltese numbers can be bought, and each goes through a short carrier verification before it takes calls. A record whose hand\-off failed can be submitted again; one that is ready cannot be replaced here (409).
+.SH "API"
+POST /v1/phone\-number/end\-user
+.SH "OPTIONS"
+.TP
+\fB\-\-country\fR \fI<value>\fR
+ISO 3166\-1 alpha\-2 country whose numbers must name an end user. MT only. One of: MT. Required.
+.TP
+\fB\-\-identity\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-identity.type\fR \fI<value>\fR
+PERSON or BUSINESS One of: PERSON, BUSINESS. Required.
+.TP
+\fB\-\-identity.first\-name\fR \fI<value>\fR
+The person, or the business contact person Required.
+.TP
+\fB\-\-identity.last\-name\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-identity.company\-name\fR \fI<value>\fR
+Required for a business Optional.
+.TP
+\fB\-\-identity.contact\-phone\fR \fI<value>\fR
+E.164 Required.
+.TP
+\fB\-\-address\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-address.street\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-address.building\fR \fI<value>\fR
+Optional.
+.TP
+\fB\-\-address.postal\-code\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-address.city\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-documents\fR \fI<value>\fR
+A PASSPORT or ID_CARD for a person, or an INCORPORATION_CERT for a business, and one UTILITY_BILL for the address Required.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark phone\-number end\-user create \-\-country <value> \-\-identity <value> \-\-identity.type <value> \-\-identity.first\-name <value> \-\-identity.last\-name <value> \-\-identity.contact\-phone <value> \-\-address <value> \-\-address.street <value> \-\-address.postal\-code <value> \-\-address.city <value> \-\-documents <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)

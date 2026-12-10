@@ -382,14 +382,18 @@ roark completion fish | source
 
 ### phone-number
 
-| Command                                       | Description                    |
-| --------------------------------------------- | ------------------------------ |
-| `roark phone-number allowance get`            | Get the phone number allowance |
-| `roark phone-number available list`           | Search available phone numbers |
-| `roark phone-number create`                   | Buy a phone number             |
-| `roark phone-number delete <phone-number-id>` | Release a phone number         |
-| `roark phone-number list`                     | List phone numbers             |
-| `roark phone-number update <phone-number-id>` | Update a phone number          |
+| Command                                                                                                                                                                                                                                                                                                           | Description                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `roark phone-number allowance get`                                                                                                                                                                                                                                                                                | Get the phone number allowance        |
+| `roark phone-number available list`                                                                                                                                                                                                                                                                               | Search available phone numbers        |
+| `roark phone-number create`                                                                                                                                                                                                                                                                                       | Buy a phone number                    |
+| `roark phone-number delete <phone-number-id>`                                                                                                                                                                                                                                                                     | Release a phone number                |
+| `roark phone-number end-user create --country <value> --identity <value> --identity.type <value> --identity.first-name <value> --identity.last-name <value> --identity.contact-phone <value> --address <value> --address.street <value> --address.postal-code <value> --address.city <value> --documents <value>` | Submit the end user                   |
+| `roark phone-number end-user document-upload create --kind <value> --filename <value> --content-type <value> --byte-size <value>`                                                                                                                                                                                 | Upload an end-user document           |
+| `roark phone-number end-user get --country <value>`                                                                                                                                                                                                                                                               | Get the end user on file              |
+| `roark phone-number list`                                                                                                                                                                                                                                                                                         | List phone numbers                    |
+| `roark phone-number update <phone-number-id>`                                                                                                                                                                                                                                                                     | Update a phone number                 |
+| `roark phone-number verification refresh <phone-number-id>`                                                                                                                                                                                                                                                       | Refresh a phone number's verification |
 
 ### project
 
