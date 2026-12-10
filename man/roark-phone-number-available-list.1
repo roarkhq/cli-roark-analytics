@@ -6,19 +6,19 @@ roark\-phone\-number\-available\-list \- Search available phone numbers
 .B roark phone\-number available list
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Returns US or Canadian numbers the carrier has for sale, local or toll\-free, narrowed by area code or by digits the number must contain. When an area code has no numbers, nearby ones are returned flagged bestEffort; an empty list means nothing matched. Buy one with POST /v1/phone\-number, or let Roark pick with autoPick.
+Returns US or Canadian numbers for sale, narrowed by area code or by digits the number must contain, local or toll\-free. When an area code has no numbers, nearby ones are returned flagged bestEffort; an empty list means nothing matched. Buy one with POST /v1/phone\-number, or let Roark pick with autoPick. Maltese numbers cannot be searched yet: country=MT returns 400, and one is bought with autoPick { country: MT }, which assigns its digits.
 .SH "API"
 GET /v1/phone\-number/available
 .SH "OPTIONS"
 .TP
 \fB\-\-country\fR \fI<value>\fR
-ISO 3166\-1 alpha\-2 country of the number: US or CA One of: US, CA. Optional.
+ISO 3166\-1 alpha\-2 country of the number: US, CA or MT One of: US, CA, MT. Optional.
 .TP
 \fB\-\-number\-type\fR \fI<value>\fR
-LOCAL for a number in an area code, TOLL_FREE for one from the shared US and Canada toll\-free pool One of: LOCAL, TOLL_FREE. Optional.
+LOCAL for a number in an area code (any Maltese number), TOLL_FREE for one from the shared US and Canada toll\-free pool One of: LOCAL, TOLL_FREE. Optional.
 .TP
 \fB\-\-area\-code\fR \fI<value>\fR
-Three\-digit area code, or a toll\-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort. Optional.
+Three\-digit area code, or a toll\-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort. Not accepted for Malta. Optional.
 .TP
 \fB\-\-contains\fR \fI<value>\fR
 Digits or letters the number must contain (1 to 7, * matches any digit) Optional.

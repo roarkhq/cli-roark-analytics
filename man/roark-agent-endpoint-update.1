@@ -6,7 +6,7 @@ roark\-agent\-endpoint\-update \- Update an agent endpoint
 .B roark agent endpoint update
 \fIendpoint\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Updates an existing agent endpoint by its ID. Only environment and outboundDialType can be modified.
+Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed in config as code (any change) or the endpoint is synced from a provider integration (a new number).
 .SH "API"
 PUT /v1/agent/endpoint/{endpointId}
 .SH "ARGUMENTS"
@@ -14,6 +14,9 @@ PUT /v1/agent/endpoint/{endpointId}
 \fIendpoint\-id\fR
 The ID of the agent endpoint to update
 .SH "OPTIONS"
+.TP
+\fB\-\-value\fR \fI<value>\fR
+A new phone number in E.164 format (e.g., +12345678900). Changing the number replaces the endpoint: the response has a new id, saved simulation run plans move to it, and past conversations stay on the old endpoint. Optional.
 .TP
 \fB\-\-environment\fR \fI<value>\fR
 Environment name Optional.

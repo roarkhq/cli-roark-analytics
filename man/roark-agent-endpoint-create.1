@@ -6,7 +6,7 @@ roark\-agent\-endpoint\-create \- Create an agent endpoint
 .B roark agent endpoint create
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Creates a new agent endpoint for the authenticated project.
+Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed in config as code: change its phone numbers in config.
 .SH "API"
 POST /v1/agent/endpoint
 .SH "OPTIONS"
