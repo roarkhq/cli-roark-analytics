@@ -62,6 +62,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark agent draft publish <agent-id> --expected-revision <value>` - Publish the draft
 - `roark agent draft update <agent-id> --settings <value>` - Edit the draft
 - `roark agent endpoint create --direction <value> --agent-id <value>` - Create an agent endpoint
+- `roark agent endpoint delete <endpoint-id>` - Delete an agent endpoint
 - `roark agent endpoint get <endpoint-id>` - Get an agent endpoint
 - `roark agent endpoint list` - List agent endpoints
 - `roark agent endpoint update <endpoint-id>` - Update an agent endpoint

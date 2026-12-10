@@ -6,9 +6,13 @@ roark\-phone\-number\-allowance\-get \- Get the phone number allowance
 .B roark phone\-number allowance get
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Returns how many numbers the organization gets for free, how many it holds, what a paid number costs a month, and whether a purchase would be admitted right now.
+Returns how many numbers the organization gets for free, how many it holds, what the next number in a country costs a month, and whether a purchase would be admitted right now. The first Maltese number can take a free slot; every Maltese number after it is always paid.
 .SH "API"
 GET /v1/phone\-number/allowance
+.SH "OPTIONS"
+.TP
+\fB\-\-country\fR \fI<value>\fR
+The country of the next number, which decides its price (default: US) One of: US, CA, MT. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR

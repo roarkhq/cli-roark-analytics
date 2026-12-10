@@ -287,6 +287,7 @@ export const COMMANDS: readonly CliCommand[] = [
           'ELEVENLABS',
           'SONIOX',
           'SMALLEST',
+          'AIRCAPS',
         ],
         repeatable: false,
       },
@@ -316,6 +317,7 @@ export const COMMANDS: readonly CliCommand[] = [
         valueKind: 'string',
         enumValues: [
           'OPENAI',
+          'AZURE',
           'ANTHROPIC',
           'GOOGLE',
           'XAI',
@@ -961,7 +963,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'post',
     httpPath: '/v1/agent/endpoint',
     summary: 'Create an agent endpoint',
-    description: 'Creates a new agent endpoint for the authenticated project.',
+    description:
+      'Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed in config as code: change its phone numbers in config.',
     positionals: [],
     flags: [
       {
@@ -1028,6 +1031,30 @@ export const COMMANDS: readonly CliCommand[] = [
     bodyOpaque: false,
     bodyVariants: [],
     acceptsBody: true,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'endpoint', 'delete'],
+    clientProperty: 'agentEndpoint',
+    methodName: 'delete',
+    httpMethod: 'delete',
+    httpPath: '/v1/agent/endpoint/{endpointId}',
+    summary: 'Delete an agent endpoint',
+    description:
+      'Soft-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed in config as code.',
+    positionals: [
+      {
+        name: 'endpoint-id',
+        paramKey: 'endpointId',
+        description: 'The ID of the agent endpoint to delete',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
     requiresAuth: true,
   },
   {
@@ -1115,7 +1142,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint/{endpointId}',
     summary: 'Update an agent endpoint',
     description:
-      'Updates an existing agent endpoint by its ID. Only environment and outboundDialType can be modified.',
+      'Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed in config as code (any change) or the endpoint is synced from a provider integration (a new number).',
     positionals: [
       {
         name: 'endpoint-id',
@@ -1124,6 +1151,16 @@ export const COMMANDS: readonly CliCommand[] = [
       },
     ],
     flags: [
+      {
+        name: 'value',
+        path: ['value'],
+        location: 'body',
+        required: false,
+        description:
+          'A new phone number in E.164 format (e.g., +12345678900). Changing the number replaces the endpoint: the response has a new id, saved simulation run plans move to it, and past conversations stay on the old endpoint.',
+        valueKind: 'string',
+        repeatable: false,
+      },
       {
         name: 'environment',
         path: ['environment'],
@@ -2496,7 +2533,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/call/{callId}/cost',
     summary: 'Get call cost',
     description:
-      'The billable spend attributed to one call, split by cost type, with every cost line behind it. Simulated calls include the costs their simulation incurred before the call connected. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). Requires an API key with the `billing:read` permission.',
+      "The billable spend attributed to one call, split by cost type, with every cost line behind it. Simulated calls include the costs their simulation incurred before the call connected. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated by an issue on Roark's side is not charged: its total is 0 and it has no lines. Requires an API key with the `billing:read` permission.",
     positionals: [
       {
         name: 'call-id',
@@ -5953,6 +5990,14 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'agent-id',
+        path: ['agentId'],
+        location: 'query',
+        required: false,
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
         name: 'include-subfolders',
         path: ['includeSubfolders'],
         location: 'query',
@@ -6027,7 +6072,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'STRICT only. What the simulated customer does when your agent does not say the expected line. Each unmatched agent utterance is an attempt: `reaction` runs per attempt (STAY_SILENT, REPEAT its last scripted line, RESPOND once in character without moving on, or SAY `sayLine`), and `then` runs when attempts reach `maxAttempts` or your agent stays silent for `waitSeconds` (HANG_UP ends the call with ended reason SCRIPT_DIVERGED, HANG_UP_INVALIDATE ends it the same way and invalidates the run so it is scored by nothing and counted nowhere, MOVE_ON advances anyway, ADAPT hands the rest of the call to loose behaviour). Null: stay silent, 3 attempts, hang up. The default for every agent step; an AGENT_TURN step can carry its own.',
+          'STRICT only. What the simulated customer does when your agent does not say the expected line. Each unmatched agent utterance is an attempt: `reaction` runs per attempt (STAY_SILENT, REPEAT its last scripted line, RESPOND once in character without moving on, or SAY `sayLine`), and `then` runs when attempts reach `maxAttempts` or your agent stays silent for `waitSeconds` (HANG_UP ends the call with ended reason SCRIPT_DIVERGED, HANG_UP_INVALIDATE ends it the same way and invalidates the call so it is scored by nothing and counted nowhere, MOVE_ON advances anyway, ADAPT hands the rest of the call to loose behaviour). Null: stay silent, 3 attempts, hang up. The default for every agent step; an AGENT_TURN step can carry its own.',
         valueKind: 'object',
       },
       {
@@ -8783,10 +8828,21 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/phone-number/allowance',
     summary: 'Get the phone number allowance',
     description:
-      'Returns how many numbers the organization gets for free, how many it holds, what a paid number costs a month, and whether a purchase would be admitted right now.',
+      'Returns how many numbers the organization gets for free, how many it holds, what the next number in a country costs a month, and whether a purchase would be admitted right now. The first Maltese number can take a free slot; every Maltese number after it is always paid.',
     positionals: [],
-    flags: [],
-    hasParams: false,
+    flags: [
+      {
+        name: 'country',
+        path: ['country'],
+        location: 'query',
+        required: false,
+        description: 'The country of the next number, which decides its price (default: US)',
+        valueKind: 'string',
+        enumValues: ['US', 'CA', 'MT'],
+        repeatable: false,
+      },
+    ],
+    hasParams: true,
     paramsAllOptional: true,
     bodyOpaque: false,
     bodyVariants: [],
@@ -8801,7 +8857,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/phone-number/available',
     summary: 'Search available phone numbers',
     description:
-      'Returns US or Canadian numbers the carrier has for sale, local or toll-free, narrowed by area code or by digits the number must contain. When an area code has no numbers, nearby ones are returned flagged bestEffort; an empty list means nothing matched. Buy one with POST /v1/phone-number, or let Roark pick with autoPick.',
+      'Returns US or Canadian numbers for sale, narrowed by area code or by digits the number must contain, local or toll-free. When an area code has no numbers, nearby ones are returned flagged bestEffort; an empty list means nothing matched. Buy one with POST /v1/phone-number, or let Roark pick with autoPick. Maltese numbers cannot be searched yet: country=MT returns 400, and one is bought with autoPick { country: MT }, which assigns its digits.',
     positionals: [],
     flags: [
       {
@@ -8809,9 +8865,9 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['country'],
         location: 'query',
         required: false,
-        description: 'ISO 3166-1 alpha-2 country of the number: US or CA',
+        description: 'ISO 3166-1 alpha-2 country of the number: US, CA or MT',
         valueKind: 'string',
-        enumValues: ['US', 'CA'],
+        enumValues: ['US', 'CA', 'MT'],
         repeatable: false,
       },
       {
@@ -8820,7 +8876,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'query',
         required: false,
         description:
-          'LOCAL for a number in an area code, TOLL_FREE for one from the shared US and Canada toll-free pool',
+          'LOCAL for a number in an area code (any Maltese number), TOLL_FREE for one from the shared US and Canada toll-free pool',
         valueKind: 'string',
         enumValues: ['LOCAL', 'TOLL_FREE'],
         repeatable: false,
@@ -8831,7 +8887,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'query',
         required: false,
         description:
-          'Three-digit area code, or a toll-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort.',
+          'Three-digit area code, or a toll-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort. Not accepted for Malta.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -8869,7 +8925,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/phone-number',
     summary: 'Buy a phone number',
     description:
-      'Buys a number from the carrier for this project: the one named by e164, or one Roark picks to match autoPick (trying the next match if the carrier has just sold one). Free inside the plan allowance; past it, the first month of rent is charged now and monthly after that.',
+      'Buys a number from the carrier for this project: the one named by e164, or one Roark picks to match autoPick (trying the next match if the carrier has just sold one). A Maltese number is bought with autoPick { country: MT } only, and its digits are assigned at purchase. Free inside the plan allowance; past it, the first month of rent is charged now and monthly after that.',
     positionals: [],
     flags: [
       {
@@ -8895,9 +8951,9 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['autoPick', 'country'],
         location: 'body',
         required: false,
-        description: 'ISO 3166-1 alpha-2 country of the number: US or CA',
+        description: 'ISO 3166-1 alpha-2 country of the number: US, CA or MT',
         valueKind: 'string',
-        enumValues: ['US', 'CA'],
+        enumValues: ['US', 'CA', 'MT'],
         repeatable: false,
       },
       {
@@ -8906,7 +8962,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'LOCAL for a number in an area code, TOLL_FREE for one from the shared US and Canada toll-free pool',
+          'LOCAL for a number in an area code (any Maltese number), TOLL_FREE for one from the shared US and Canada toll-free pool',
         valueKind: 'string',
         enumValues: ['LOCAL', 'TOLL_FREE'],
         repeatable: false,
@@ -8917,7 +8973,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Three-digit area code, or a toll-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort.',
+          'Three-digit area code, or a toll-free prefix such as 800. When it has no numbers, nearby ones are returned instead, flagged bestEffort. Not accepted for Malta.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -8938,7 +8994,7 @@ export const COMMANDS: readonly CliCommand[] = [
         description:
           'The country of the number given by e164 (default: US). An auto-picked number uses autoPick.country.',
         valueKind: 'string',
-        enumValues: ['US', 'CA'],
+        enumValues: ['US', 'CA', 'MT'],
         repeatable: false,
       },
       {
@@ -10717,7 +10773,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/plan/job/{jobId}/cost',
     summary: "Get a simulation run's cost",
     description:
-      'The billable spend for one simulation run (run plan job), split by cost type, with the spend of each simulated call in it. Safe to call while the run is in progress: totals reflect the costs recorded so far. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). Requires an API key with the `billing:read` permission.',
+      "The billable spend for one simulation run (run plan job), split by cost type, with the spend of each simulated call in it. Safe to call while the run is in progress: totals reflect the costs recorded so far. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated by an issue on Roark's side is not charged: it adds nothing to the totals and is not listed. Requires an API key with the `billing:read` permission.",
     positionals: [
       {
         name: 'job-id',
@@ -11168,7 +11224,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'How many more times to run a test case when the agent under test never responds: it never speaks on a call or never replies in a chat (0-10). 0 turns retries off. Failed checks and failures on Roark’s side are never retried. Each retry is a separate attempt, billed like any other, so a plan retrying N times can place up to N + 1 calls per test case. Every silent attempt stays on the run with its own call; the run settles once each test case has a final attempt, and the agent never spoke verdict is judged on each test case’s last attempt.',
+          'How many more times to run a test case when the agent under test never responds: it never speaks on a call or never replies in a chat (0-10). 0 turns retries off. This setting retries only attempts your agent never responded on: failed checks are never retried. Each retry is a separate attempt, billed like any other, so a plan retrying N times can place up to N + 1 calls per test case. Every silent attempt stays on the run with its own call; the run settles once each test case has a final attempt, and the agent never spoke verdict is judged on each test case’s last attempt.',
         valueKind: 'integer',
         repeatable: false,
       },

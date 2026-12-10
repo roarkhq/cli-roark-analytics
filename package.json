@@ -59,6 +59,7 @@
     "./man/roark-agent-draft-publish.1",
     "./man/roark-agent-draft-update.1",
     "./man/roark-agent-endpoint-create.1",
+    "./man/roark-agent-endpoint-delete.1",
     "./man/roark-agent-endpoint-get.1",
     "./man/roark-agent-endpoint-list.1",
     "./man/roark-agent-endpoint-update.1",
