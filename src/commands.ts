@@ -1964,7 +1964,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job',
     summary: 'Start an Autoimprove job',
     description:
-      'Commission Roark on an objective. It clones the agent into a staging shadow (or uses your designated staging agent), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. Requires an active provider integration (Vapi, Retell, or ElevenLabs) with agent config writes enabled. One live job per agent: starting a second returns a conflict. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.',
+      'Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.',
     positionals: [],
     flags: [
       {
@@ -2010,7 +2010,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'An existing agent to stage changes on instead of the default shadow clone. Must be a different agent from agentId, on the same provider.',
+          'An existing agent to stage changes on instead of the default shadow clone. Must be a different agent from agentId, on the same provider. Does not apply to an agent hosted on Roark.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -2020,7 +2020,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "The provider integration whose credentials Roark uses. Omit to use the project's active integration for the agent's provider. The integration must have agent config writes enabled.",
+          "The provider integration whose credentials Roark uses. Omit to use the project's active integration for the agent's provider. The integration must have agent config writes enabled. Not needed for an agent hosted on Roark.",
         valueKind: 'string',
         repeatable: false,
       },
@@ -2165,7 +2165,30 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/promote',
     summary: 'Promote an Autoimprove job to production',
     description:
-      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. A snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.',
+      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.',
+    positionals: [
+      {
+        name: 'job-id',
+        paramKey: 'jobId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['autoimprove', 'job', 'rollback'],
+    clientProperty: 'autoimproveJob',
+    methodName: 'rollback',
+    httpMethod: 'post',
+    httpPath: '/v1/autoimprove/job/{jobId}/rollback',
+    summary: 'Roll back a promoted Autoimprove job',
+    description:
+      'Undo a promoted job on an agent hosted on Roark: the version that was live before the job goes live again, published as a new version. Only the latest change can be undone this way. Once another version is live, roll back to the version you want through the agent version endpoints instead.',
     positionals: [
       {
         name: 'job-id',
