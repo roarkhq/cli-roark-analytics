@@ -185,6 +185,7 @@ roark completion fish | source
 | `roark autoimprove job guidance send <job-id> --text <value>`                                                        | Guide a running Autoimprove job          |
 | `roark autoimprove job list`                                                                                         | List Autoimprove jobs                    |
 | `roark autoimprove job promote <job-id>`                                                                             | Promote an Autoimprove job to production |
+| `roark autoimprove job rollback <job-id>`                                                                            | Roll back a promoted Autoimprove job     |
 
 ### benchmark
 

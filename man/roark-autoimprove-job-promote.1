@@ -6,7 +6,7 @@ roark\-autoimprove\-job\-promote \- Promote an Autoimprove job to production
 .B roark autoimprove job promote
 \fIjob\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. A snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.
+Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.
 .SH "API"
 POST /v1/autoimprove/job/{jobId}/promote
 .SH "ARGUMENTS"
