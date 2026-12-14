@@ -6,7 +6,7 @@ roark\-agent\-build \- Build a Roark\-hosted agent
 .B roark agent build
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Creates a new Roark\-hosted agent from a one\-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self\-improvable from creation.
+Creates a new Roark\-hosted agent from a one\-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self\-improvable from creation. Its tests are then set up in the background, with billed practice calls, unless `skipTestSetup` is true: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`.
 .SH "API"
 POST /v1/agent/build
 .SH "OPTIONS"
@@ -61,6 +61,9 @@ Text model provider, for example OPENAI One of: OPENAI, AZURE, ANTHROPIC, GOOGLE
 .TP
 \fB\-\-llm.model\fR \fI<value>\fR
 The provider's model id, for example gpt\-4.1 Required.
+.TP
+\fB\-\-skip\-test\-setup\fR
+Leave the agent without generated tests. By default Roark sets them up as soon as the agent is live: it places up to 5 practice calls of up to 3 minutes to the agent, then runs its quick test once. Both are billed as simulations, provider costs included. Set it to true when you create agents in bulk. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them; the calls also need 'simulation:run'. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
