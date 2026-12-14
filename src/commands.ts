@@ -120,7 +120,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/build',
     summary: 'Build a Roark-hosted agent',
     description:
-      'Creates a new Roark-hosted agent from a one-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self-improvable from creation. Its tests are then set up in the background, with billed practice calls, unless `skipTestSetup` is true: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`.',
+      'Creates a new Roark-hosted agent from a one-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self-improvable from creation.',
     positionals: [],
     flags: [
       {
@@ -343,16 +343,6 @@ export const COMMANDS: readonly CliCommand[] = [
         required: true,
         description: "The provider's model id, for example gpt-4.1",
         valueKind: 'string',
-        repeatable: false,
-      },
-      {
-        name: 'skip-test-setup',
-        path: ['skipTestSetup'],
-        location: 'body',
-        required: false,
-        description:
-          "Leave the agent without generated tests. By default Roark sets them up as soon as the agent is live: it places up to 5 practice calls of up to 3 minutes to the agent, then runs its quick test once. Both are billed as simulations, provider costs included. Set it to true when you create agents in bulk. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them; the calls also need 'simulation:run'.",
-        valueKind: 'boolean',
         repeatable: false,
       },
     ],
