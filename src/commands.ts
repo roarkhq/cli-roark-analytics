@@ -2119,19 +2119,40 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/dismiss',
     summary: 'Dismiss an Autoimprove job',
     description:
-      'Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed.',
+      'Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed. The job ends as DISMISSED, with who dismissed it and when. The body is optional: send a reason, a note, both or neither.',
     positionals: [
       {
         name: 'job-id',
         paramKey: 'jobId',
       },
     ],
-    flags: [],
-    hasParams: false,
+    flags: [
+      {
+        name: 'reason',
+        path: ['reason'],
+        location: 'body',
+        required: false,
+        description:
+          'Why you are turning the job down: NOT_A_REAL_PROBLEM, FIX_IS_WRONG, WANTED_BEHAVIOUR (the agent should keep doing this) or OTHER.',
+        valueKind: 'string',
+        enumValues: ['NOT_A_REAL_PROBLEM', 'FIX_IS_WRONG', 'WANTED_BEHAVIOUR', 'OTHER'],
+        repeatable: false,
+      },
+      {
+        name: 'note',
+        path: ['note'],
+        location: 'body',
+        required: false,
+        description: 'Why, in your own words. Up to 2000 characters.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+    ],
+    hasParams: true,
     paramsAllOptional: true,
     bodyOpaque: false,
     bodyVariants: [],
-    acceptsBody: false,
+    acceptsBody: true,
     requiresAuth: true,
   },
   {
