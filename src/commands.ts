@@ -2015,7 +2015,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job',
     summary: 'Start an Autoimprove job',
     description:
-      'Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.',
+      "Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. Pass issueId to fix an issue. The issue must be in this project and its conversations with the agent; the job is then the issue's fix, and Roark starts no automatic fix for it. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.",
     positionals: [],
     flags: [
       {
@@ -2072,6 +2072,16 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         description:
           "The provider integration whose credentials Roark uses. Omit to use the project's active integration for the agent's provider. The integration must have agent config writes enabled. Not needed for an agent hosted on Roark.",
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'issue-id',
+        path: ['issueId'],
+        location: 'body',
+        required: false,
+        description:
+          "The issue this job fixes. It must be in this project, and its conversations must be with agentId. The job then counts as the issue's fix: Roark starts no automatic fix for it, and the issue links to the job.",
         valueKind: 'string',
         repeatable: false,
       },
