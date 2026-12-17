@@ -1,0 +1,96 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-MODEL\-MIGRATION\-REPLAY\-SET\-CREATE" "1" "" "roark-model-migration-replay-set-create" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-model\-migration\-replay\-set\-create \- Start an upload of recorded requests
+.SH "SYNOPSIS"
+.B roark model\-migration replay\-set create
+[\fIoptions\fR]
+.SH "DESCRIPTION"
+Makes a set of recorded requests and returns a signed link to send its file to. A migration replays these requests on the models you compare. The file is newline\-delimited JSON: one recorded request per line, each an object with `conversationId` (the call or chat it was made on) and `request` (the body as it was sent to the model provider, `messages` for Chat Completions or `input` for Responses, with its `model`). Add `response` (the provider's whole answer, with its usage), `turn`, `kind`, `promptKey` and `timings` where you have them: a file without them is used with warnings. The requests are sent to the models exactly as uploaded, so the file must hold no caller details. Then: send the whole file as the body of one PUT to `upload.url`, with exactly the headers in `upload.headers`, before `upload.expiresAt` (15 minutes). Then call `POST /v1/model\-migration/replay\-set/{replaySetId}/submit`, and read the set until its status is READY or REFUSED. Needs a personal API key with write access, made in Settings: a project API key is refused with `model_migration_personal_credential_required`. A set whose file is not submitted within an hour is removed.
+.SH "API"
+POST /v1/model\-migration/replay\-set
+.SH "OPTIONS"
+.TP
+\fB\-\-name\fR \fI<value>\fR
+What to call the set, such as the file name. Up to 200 characters. Required.
+.TP
+\fB\-\-byte\-count\fR \fI<value>\fR
+The size of the file in bytes, at most 250 MB. The upload link takes exactly this many bytes. Required.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark model\-migration replay\-set create \-\-name <value> \-\-byte\-count <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)
