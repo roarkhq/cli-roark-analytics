@@ -1,0 +1,117 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-MODEL\-MIGRATION\-CREATE" "1" "" "roark-model-migration-create" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-model\-migration\-create \- Start a model migration
+.SH "SYNOPSIS"
+.B roark model\-migration create
+[\fIoptions\fR]
+.SH "DESCRIPTION"
+Starts a model migration: Roark replays a READY set of recorded requests on the model in use and on each candidate, compares what they do, and writes a result. It costs money: model cost plus Roark's charge, never more than the cap. Before it: list the models (`GET /v1/model\-migration/models`), upload and submit a set until it is READY, and estimate (`POST /v1/model\-migration/estimate`) with the same choices. A start is refused for whatever the estimate lists in `problems`. The migration is PENDING, then RUNNING; read it with `GET /v1/model\-migration/{migrationId}` for its stage, calls and spend, and again until it ends. A project has one migration running at a time; when another has not ended, the refusal names it in `details.migrationId`. Needs a personal API key with write access, since the migration records who confirmed that the file holds no caller details: a project API key is refused with `model_migration_personal_credential_required`.
+.SH "API"
+POST /v1/model\-migration
+.SH "OPTIONS"
+.TP
+\fB\-\-replay\-set\-id\fR \fI<value>\fR
+A set of recorded requests whose status is READY. Required.
+.TP
+\fB\-\-current\-model\fR \fI<value>\fR
+The provider's name for the model in use, one the models list says `canBeCurrent`. Each prompt is compared with the model its requests were recorded on; this one stands in where they name none Roark knows. Required.
+.TP
+\fB\-\-candidates\fR \fI<value>\fR
+One to six settings, each a different model or a different reasoning effort. Required.
+.TP
+\fB\-\-platform\-answers\fR \fI<value>\fR
+What you know about the platform your agents run on. NOT_KNOWN is an answer: a finding that rests on it becomes an open question of the result. Required.
+.TP
+\fB\-\-platform\-answers.api\-family\-may\-change\fR \fI<value>\fR
+May requests move between Chat Completions and Responses? One of: YES, NO, NOT_KNOWN. Required.
+.TP
+\fB\-\-platform\-answers.reasoning\-effort\-per\-prompt\fR \fI<value>\fR
+Can reasoning effort be set for each prompt on its own? One of: YES, NO, NOT_KNOWN. Required.
+.TP
+\fB\-\-name\fR \fI<value>\fR
+Up to 200 characters. Required.
+.TP
+\fB\-\-no\-caller\-details\-confirmed\fR
+You confirm that the recorded requests hold no caller details. They are sent to the models exactly as uploaded. Must be true: refused with `model_migration_caller_details_not_confirmed` otherwise. Required.
+.TP
+\fB\-\-spend\-cap\-usd\-micros\fR \fI<value>\fR
+The most the migration may cost you, in millionths of a dollar: a whole number above zero and at most 10,000 dollars. The migration stops at it with what it has. Take it from the estimate: `totalHighUsdMicros` is the most the run can be charged. Required.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark model\-migration create \-\-replay\-set\-id <value> \-\-current\-model <value> \-\-candidates <value> \-\-platform\-answers <value> \-\-platform\-answers.api\-family\-may\-change <value> \-\-platform\-answers.reasoning\-effort\-per\-prompt <value> \-\-name <value> \-\-no\-caller\-details\-confirmed <value> \-\-spend\-cap\-usd\-micros <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)

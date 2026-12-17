@@ -6,7 +6,7 @@ roark\-simulation\-tool\-fixture\-update \- Update a tool fixture
 .B roark simulation tool\-fixture update
 \fIfixture\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Change the response, description, or enabled state of an existing fixture.
+Change the response, the answers in order, the description, or the enabled state of an existing fixture.
 .SH "API"
 PUT /v1/simulation/tool\-fixture/{fixtureId}
 .SH "ARGUMENTS"
@@ -17,6 +17,9 @@ The fixture\-id.
 .TP
 \fB\-\-response\fR \fI<value>\fR
 Optional.
+.TP
+\fB\-\-responses\fR \fI<value>\fR
+Answers in order; null removes them so `response` answers every call. Optional.
 .TP
 \fB\-\-description\fR \fI<value>\fR
 Optional.
