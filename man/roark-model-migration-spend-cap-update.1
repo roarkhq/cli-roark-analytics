@@ -6,7 +6,7 @@ roark\-model\-migration\-spend\-cap\-update \- Change the spending cap of a mode
 .B roark model\-migration spend\-cap update
 \fImigration\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Changes the cap of a migration that has not ended, up or down. The next call it makes is held to the new cap. To carry on one that stopped at its cap, continue it with a higher cap instead. Needs a personal API key with write access: a project API key is refused with `model_migration_personal_credential_required`.
+Changes the cap of a migration that has not ended, up or down. The next call it makes is held to the new cap. To carry on one that stopped at its cap, continue it with a higher cap instead. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.
 .SH "API"
 PUT /v1/model\-migration/{migrationId}/spend\-cap
 .SH "ARGUMENTS"
