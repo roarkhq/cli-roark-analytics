@@ -148,7 +148,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/build',
     summary: 'Build a Roark-hosted agent',
     description:
-      'Creates a new Roark-hosted agent from a one-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self-improvable from creation. Its tests are then set up in the background, with billed practice calls, unless `skipTestSetup` is true: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`.',
+      'Creates a new Roark-hosted agent from a one-line job description. Roark authors the system prompt and hosts the config, so the agent is live and self-improvable from creation. Its tests are then set up in the background unless `skipTestSetup` is true: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`. The setup places no calls to the agent; to explore it with calls, request a resource generation with explore enabled.',
     positionals: [],
     flags: [
       {
@@ -379,7 +379,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "Leave the agent without generated tests. By default Roark sets them up as soon as the agent is live: it places up to 5 practice calls of up to 3 minutes to the agent, then runs its quick test once. Both are billed as simulations, provider costs included. Set it to true when you create agents in bulk. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them; the calls also need 'simulation:run'.",
+          "Leave the agent without generated tests. By default Roark sets them up once the agent is live. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them. Set it to true when you build agents in bulk.",
         valueKind: 'boolean',
         repeatable: false,
       },
@@ -462,7 +462,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'post',
     httpPath: '/v1/agent',
     summary: 'Create an agent',
-    description: 'Creates a new agent for the authenticated project.',
+    description:
+      'Creates a new agent for the authenticated project. Roark sets up its tests only when `setUpTests` is true, in the background and with no calls to it: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`.',
     positionals: [],
     flags: [
       {
@@ -625,6 +626,16 @@ export const COMMANDS: readonly CliCommand[] = [
         description:
           'ID of the HTTP request definition for outbound dialing (required when outboundDialType is HTTP_REQUEST)',
         valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'set-up-tests',
+        path: ['setUpTests'],
+        location: 'body',
+        required: false,
+        description:
+          "Set up the agent's tests once it is created. Off by default. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them.",
+        valueKind: 'boolean',
         repeatable: false,
       },
     ],
@@ -9116,8 +9127,18 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: true,
         description:
-          'The most the migration may cost you, in millionths of a dollar: a whole number above zero and at most 10,000 dollars. The migration stops at it with what it has. Take it from the estimate: `totalHighUsdMicros` is the most the run can be charged.',
+          'The most the migration may cost you, in millionths of a dollar: a whole number above zero and at most 10,000 dollars. The migration stops at it with what it has. Take it from the estimate: `totalHighUsdMicros` is the most the run can be charged, and `creditCap.capUsdMicros` the most your credit holds when that is less.',
         valueKind: 'number',
+        repeatable: false,
+      },
+      {
+        name: 'simulation-answers',
+        path: ['simulationAnswers'],
+        location: 'body',
+        required: false,
+        description:
+          "Your answers to the estimate's `simulationQuestions`, each at most once. A question not answered, or answered `NO`, leaves its guess untaken: a run that needs it plays no simulated conversations, and its verdicts rest on the recorded requests alone. An answer to a question the estimate does not ask is refused with `invalid_parameter` on `simulationAnswers`.",
+        valueKind: 'array',
         repeatable: false,
       },
     ],
@@ -12345,7 +12366,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/generations/resources',
     summary: 'Generate simulation resources',
     description:
-      "Works out what to test for an existing agent, then creates the customer flows, metrics and checks to simulate it, and a run plan that runs them. It does not create or change the agent. It also reads the agent's recent production calls and open issues. Run it again and it builds on what earlier generations made, adding only what changed; when nothing has, it finishes straight away and says so. Runs in the background: watch the `simulation.resource_generation.completed` webhook, or poll `GET /v1/simulation/generations/resources/{generationId}`. Takes one agent for now. Refused while another generation for the agent is running. Needs the 'simulation:create' and 'metric:create' permissions. Exploration also needs 'simulation:run', and is turned off for keys without it unless explore.enabled is set.",
+      "Works out what to test for an existing agent, then creates the customer flows, metrics and checks to simulate it, and a run plan that runs them. It does not create or change the agent. It also reads the agent's recent production calls and open issues. New agents get one by themselves, with no calls placed. Run it again and it builds on what earlier generations made, adding only what changed; when nothing has, it finishes straight away and says so. The exception is the first run allowed to explore after generations that placed no calls: it calls the agent, then adds what the calls show. Runs in the background: watch the `simulation.resource_generation.completed` webhook, or poll `GET /v1/simulation/generations/resources/{generationId}`. Takes one agent for now. Refused while another generation for the agent is running. Needs the 'simulation:create' and 'metric:create' permissions. Exploration also needs 'simulation:run', and is turned off for keys without it unless explore.enabled is set.",
     positionals: [],
     flags: [
       {
