@@ -9129,7 +9129,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: true,
         description:
-          'The most the migration may cost you, in millionths of a dollar: a whole number above zero and at most 10,000 dollars. The migration stops at it with what it has. Take it from the estimate: `totalHighUsdMicros` is the most the run can be charged, and `creditCap.capUsdMicros` the most your credit holds when that is less.',
+          'The most the migration may cost you, in millionths of a dollar: a whole number above zero and at most 10,000 dollars. The migration stops at it with what it has. Take it from the estimate: `totalHighUsdMicros` is the top of the estimate, and `creditCap.capUsdMicros` the most your credit holds when that is less.',
         valueKind: 'number',
         repeatable: false,
       },
@@ -9159,7 +9159,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/estimate',
     summary: 'Estimate a model migration',
     description:
-      'What a model migration would cost with these choices, and what would stop its start. Takes the same choices as a start, minus the name, the confirmation and the cap. Reads what the check of the set kept: no model is called and nothing is stored. `problems` lists what stops a start; empty means it can start. Use `totalHighUsdMicros`, the most the run can be charged, as the spending cap unless you want it to stop sooner.',
+      'What a model migration would cost with these choices, and what would stop its start. Takes the same choices as a start, minus the name, the confirmation and the cap. Reads what the check of the set kept: no model is called and nothing is stored. `problems` lists what stops a start; empty means it can start. Use `totalHighUsdMicros`, the top of the estimate, as the spending cap unless you want it to stop sooner. A run never spends more than its cap: one that reaches it stops as `STOPPED_AT_SPEND_CAP`, and carries on from where it stopped when the cap is raised.',
     positionals: [],
     flags: [
       {
