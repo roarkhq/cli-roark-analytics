@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.112.1](https://github.com/roarkhq/cli-roark-analytics/compare/v0.112.0...v0.112.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** raise the @roarkanalytics/sdk floor to 11.23.0 ([#284](https://github.com/roarkhq/cli-roark-analytics/issues/284)) ([de8b09e](https://github.com/roarkhq/cli-roark-analytics/commit/de8b09ee19ee60ea032bacf1f9cea83a4f7169da))
+
 ## [0.112.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.111.0...v0.112.0) (2026-12-18)
 
 
