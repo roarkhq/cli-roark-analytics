@@ -6,7 +6,7 @@ roark\-simulation\-plan\-delete \- Delete a run plan
 .B roark simulation plan delete
 \fIplan\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Soft\-deletes a simulation run plan by its ID.
+Soft\-deletes a simulation run plan by its ID. An agent's Autoimprove suite (`isAutoimproveSuite`) cannot be deleted: the request is refused with 409 `autoimprove_suite_locked`.
 .SH "API"
 DELETE /v1/simulation/plan/{planId}
 .SH "ARGUMENTS"

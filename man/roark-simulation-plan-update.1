@@ -6,7 +6,7 @@ roark\-simulation\-plan\-update \- Update a run plan
 .B roark simulation plan update
 \fIplan\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Updates an existing simulation run plan by its ID.
+Updates an existing simulation run plan by its ID. An agent's Autoimprove suite (`isAutoimproveSuite`) cannot be changed: Roark keeps it, and the request is refused with 409 `autoimprove_suite_locked`. Copy it to change a copy.
 .SH "API"
 PUT /v1/simulation/plan/{planId}
 .SH "ARGUMENTS"

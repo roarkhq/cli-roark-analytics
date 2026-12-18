@@ -6,7 +6,7 @@ roark\-model\-migration\-continue \- Continue a model migration
 .B roark model\-migration continue
 \fImigration\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Carries on a migration that stopped at its spending cap or time limit, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.
+Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.
 .SH "API"
 POST /v1/model\-migration/{migrationId}/continue
 .SH "ARGUMENTS"

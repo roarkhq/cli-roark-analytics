@@ -11,6 +11,7 @@ export const DESCRIPTION = 'Command line interface for the Roark Analytics API';
 // Help text for the command groups, which have no operation of their own.
 export const GROUPS: Readonly<Record<string, string>> = {
   agent: 'Manage agents',
+  'agent autoimprove-suite': 'Read agent autoimprove suite',
   'agent conversation': 'Manage agent conversation',
   'agent draft': 'Manage agent drafts',
   'agent endpoint': 'Manage agent endpoints',
@@ -116,6 +117,29 @@ export const GROUPS: Readonly<Record<string, string>> = {
 };
 
 export const COMMANDS: readonly CliCommand[] = [
+  {
+    commandPath: ['agent', 'autoimprove-suite', 'get'],
+    clientProperty: 'agentAutoimproveSuite',
+    methodName: 'get',
+    httpMethod: 'get',
+    httpPath: '/v1/agent/{agentId}/autoimprove-suite',
+    summary: "Get an agent's Autoimprove suite",
+    description:
+      "The test cases Roark runs before it offers an Autoimprove job, so a job cannot break what earlier jobs repaired: each case with its checks, its issue's severity and its last result, and the suite's latest changes with the reason for each. Roark keeps the suite; it cannot be changed through the API. Needs the `agent:read`, `issue:read`, `metric:read` and `simulation:read` permissions.",
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
   {
     commandPath: ['agent', 'build'],
     clientProperty: 'agent',
@@ -8963,7 +8987,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/{migrationId}/continue',
     summary: 'Continue a model migration',
     description:
-      'Carries on a migration that stopped at its spending cap or time limit, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
+      'Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
     positionals: [
       {
         name: 'migration-id',
@@ -9020,11 +9044,21 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'named-models',
+        path: ['namedModels'],
+        location: 'body',
+        required: false,
+        description:
+          "The model each recorded name Roark does not know stands for: each name once, at most 50. A name left out runs as `currentModel` and is listed in the estimate's `unnamedRecordedNames`.",
+        valueKind: 'array',
+        repeatable: false,
+      },
+      {
         name: 'candidates',
         path: ['candidates'],
         location: 'body',
         required: true,
-        description: 'One to six settings, each a different model or a different reasoning effort.',
+        description: 'One to 13 settings, each a different model or a different reasoning effort.',
         valueKind: 'array',
         repeatable: false,
       },
@@ -9125,11 +9159,21 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'named-models',
+        path: ['namedModels'],
+        location: 'body',
+        required: false,
+        description:
+          "The model each recorded name Roark does not know stands for: each name once, at most 50. A name left out runs as `currentModel` and is listed in the estimate's `unnamedRecordedNames`.",
+        valueKind: 'array',
+        repeatable: false,
+      },
+      {
         name: 'candidates',
         path: ['candidates'],
         location: 'body',
         required: true,
-        description: 'One to six settings, each a different model or a different reasoning effort.',
+        description: 'One to 13 settings, each a different model or a different reasoning effort.',
         valueKind: 'array',
         repeatable: false,
       },
@@ -9201,7 +9245,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/{migrationId}',
     summary: 'Get a model migration',
     description:
-      'One model migration with its run and its result. While the status is PENDING or RUNNING, `run` says where it is: its `stage`, calls started and ended per stage and per model, what it has spent against `spendCapUsdMicros`, and the sides that stopped on a prompt (`stops`). Ask again every minute or so until it ends. Once COMPLETED, `result` has the verdict, each part of the pipeline with its figures, and the open questions only you can answer. A run that stopped at its cap or time limit can be continued (`run.canContinue`) or finished with what it has (`run.canFinish`). An imported result has `run` null.',
+      'One model migration with its run and its result. While the status is PENDING or RUNNING, `run` says where it is: its `stage`, calls started and ended per stage and per model, what it has spent against `spendCapUsdMicros`, and the sides that stopped on a prompt (`stops`). Ask again every minute or so until it ends. Once COMPLETED, `result` is the whole report the result page shows: the verdict and the question it answers, the takeaways and highlights, each part of the pipeline and each prompt with its figures, speed, simulated conversations, prompt changes, coverage gaps, next steps, method notes, spend, and the open questions only you can answer. The requests one by one are on the result page. A run that stopped at its cap or after 9 hours can be continued (`run.canContinue`) or finished with what it has (`run.canFinish`). An imported result has `run` null.',
     positionals: [
       {
         name: 'migration-id',
@@ -11529,7 +11573,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/simulation/plan/{planId}',
     summary: 'Delete a run plan',
-    description: 'Soft-deletes a simulation run plan by its ID.',
+    description:
+      "Soft-deletes a simulation run plan by its ID. An agent's Autoimprove suite (`isAutoimproveSuite`) cannot be deleted: the request is refused with 409 `autoimprove_suite_locked`.",
     positionals: [
       {
         name: 'plan-id',
@@ -11962,7 +12007,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'put',
     httpPath: '/v1/simulation/plan/{planId}',
     summary: 'Update a run plan',
-    description: 'Updates an existing simulation run plan by its ID.',
+    description:
+      "Updates an existing simulation run plan by its ID. An agent's Autoimprove suite (`isAutoimproveSuite`) cannot be changed: Roark keeps it, and the request is refused with 409 `autoimprove_suite_locked`. Copy it to change a copy.",
     positionals: [
       {
         name: 'plan-id',

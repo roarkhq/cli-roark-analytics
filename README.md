@@ -132,6 +132,7 @@ roark completion fish | source
 
 | Command                                                                                                                                                                                          | Description                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `roark agent autoimprove-suite get <agent-id>`                                                                                                                                                   | Get an agent's Autoimprove suite   |
 | `roark agent build --name <value> --job-description <value> --tts.provider <value> --tts.voice-id <value> --stt.provider <value> --stt.model <value> --llm.provider <value> --llm.model <value>` | Build a Roark-hosted agent         |
 | `roark agent conversation create <agent-id> --modality <value> --channel <value> --allowed-origins <value>`                                                                                      | Start a conversation with an agent |
 | `roark agent create --name <value> --endpoint.direction <value>`                                                                                                                                 | Create an agent                    |
