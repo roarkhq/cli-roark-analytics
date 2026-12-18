@@ -177,17 +177,17 @@ roark completion fish | source
 
 ### autoimprove
 
-| Command                                                                                                              | Description                              |
-| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `roark autoimprove job answer <job-id> --text <value>`                                                               | Answer Roark's question                  |
-| `roark autoimprove job cancel <job-id>`                                                                              | Cancel an Autoimprove job                |
-| `roark autoimprove job create --agent-id <value> --objective-metric-definition-id <value> --objective-label <value>` | Start an Autoimprove job                 |
-| `roark autoimprove job dismiss <job-id>`                                                                             | Dismiss an Autoimprove job               |
-| `roark autoimprove job get <job-id>`                                                                                 | Get an Autoimprove job                   |
-| `roark autoimprove job guidance send <job-id> --text <value>`                                                        | Guide a running Autoimprove job          |
-| `roark autoimprove job list`                                                                                         | List Autoimprove jobs                    |
-| `roark autoimprove job promote <job-id>`                                                                             | Promote an Autoimprove job to production |
-| `roark autoimprove job rollback <job-id>`                                                                            | Roll back a promoted Autoimprove job     |
+| Command                                                       | Description                              |
+| ------------------------------------------------------------- | ---------------------------------------- |
+| `roark autoimprove job answer <job-id> --text <value>`        | Answer Roark's question                  |
+| `roark autoimprove job cancel <job-id>`                       | Cancel an Autoimprove job                |
+| `roark autoimprove job create --agent-id <value>`             | Start an Autoimprove job                 |
+| `roark autoimprove job dismiss <job-id>`                      | Dismiss an Autoimprove job               |
+| `roark autoimprove job get <job-id>`                          | Get an Autoimprove job                   |
+| `roark autoimprove job guidance send <job-id> --text <value>` | Guide a running Autoimprove job          |
+| `roark autoimprove job list`                                  | List Autoimprove jobs                    |
+| `roark autoimprove job promote <job-id>`                      | Promote an Autoimprove job to production |
+| `roark autoimprove job rollback <job-id>`                     | Roll back a promoted Autoimprove job     |
 
 ### benchmark
 

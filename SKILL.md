@@ -87,7 +87,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark analytics schema get` - Get the analytics schema
 - `roark autoimprove job answer <job-id> --text <value>` - Answer Roark's question
 - `roark autoimprove job cancel <job-id>` - Cancel an Autoimprove job
-- `roark autoimprove job create --agent-id <value> --objective-metric-definition-id <value> --objective-label <value>` - Start an Autoimprove job
+- `roark autoimprove job create --agent-id <value>` - Start an Autoimprove job
 - `roark autoimprove job dismiss <job-id>` - Dismiss an Autoimprove job
 - `roark autoimprove job get <job-id>` - Get an Autoimprove job
 - `roark autoimprove job guidance send <job-id> --text <value>` - Guide a running Autoimprove job
