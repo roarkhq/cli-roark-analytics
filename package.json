@@ -50,6 +50,7 @@
   },
   "man": [
     "./man/roark.1",
+    "./man/roark-agent-autoimprove-suite-get.1",
     "./man/roark-agent-build.1",
     "./man/roark-agent-conversation-create.1",
     "./man/roark-agent-create.1",

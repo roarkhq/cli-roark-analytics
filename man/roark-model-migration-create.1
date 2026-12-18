@@ -17,8 +17,11 @@ A set of recorded requests whose status is READY. Required.
 \fB\-\-current\-model\fR \fI<value>\fR
 The provider's name for the model in use, one the models list says `canBeCurrent`. Each prompt is compared with the model its requests were recorded on; this one stands in where they name none Roark knows. Required.
 .TP
+\fB\-\-named\-models\fR \fI<value>\fR
+The model each recorded name Roark does not know stands for: each name once, at most 50. A name left out runs as `currentModel` and is listed in the estimate's `unnamedRecordedNames`. Optional.
+.TP
 \fB\-\-candidates\fR \fI<value>\fR
-One to six settings, each a different model or a different reasoning effort. Required.
+One to 13 settings, each a different model or a different reasoning effort. Required.
 .TP
 \fB\-\-platform\-answers\fR \fI<value>\fR
 What you know about the platform your agents run on. NOT_KNOWN is an answer: a finding that rests on it becomes an open question of the result. Required.
