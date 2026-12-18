@@ -6,7 +6,7 @@ roark\-agent\-create \- Create an agent
 .B roark agent create
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Creates a new agent for the authenticated project.
+Creates a new agent for the authenticated project. Roark sets up its tests only when `setUpTests` is true, in the background and with no calls to it: follow it with `GET /v1/simulation/generations/resources?agentIds={agentId}`.
 .SH "API"
 POST /v1/agent
 .SH "OPTIONS"
@@ -52,6 +52,9 @@ Outbound dial type: NONE or HTTP_REQUEST (default: NONE) One of: NONE, HTTP_REQU
 .TP
 \fB\-\-endpoint.outbound\-dial\-http\-request\-definition\-id\fR \fI<value>\fR
 ID of the HTTP request definition for outbound dialing (required when outboundDialType is HTTP_REQUEST) Optional.
+.TP
+\fB\-\-set\-up\-tests\fR
+Set up the agent's tests once it is created. Off by default. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
