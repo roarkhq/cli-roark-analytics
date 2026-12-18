@@ -6,7 +6,7 @@ roark\-model\-migration\-estimate \- Estimate a model migration
 .B roark model\-migration estimate
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-What a model migration would cost with these choices, and what would stop its start. Takes the same choices as a start, minus the name, the confirmation and the cap. Reads what the check of the set kept: no model is called and nothing is stored. `problems` lists what stops a start; empty means it can start. Use `totalHighUsdMicros`, the most the run can be charged, as the spending cap unless you want it to stop sooner.
+What a model migration would cost with these choices, and what would stop its start. Takes the same choices as a start, minus the name, the confirmation and the cap. Reads what the check of the set kept: no model is called and nothing is stored. `problems` lists what stops a start; empty means it can start. Use `totalHighUsdMicros`, the top of the estimate, as the spending cap unless you want it to stop sooner. A run never spends more than its cap: one that reaches it stops as `STOPPED_AT_SPEND_CAP`, and carries on from where it stopped when the cap is raised.
 .SH "API"
 POST /v1/model\-migration/estimate
 .SH "OPTIONS"
