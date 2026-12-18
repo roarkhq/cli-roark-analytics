@@ -231,6 +231,8 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark model-migration get <migration-id>` - Get a model migration
 - `roark model-migration list` - List model migrations
 - `roark model-migration model list` - List the models a migration can use
+- `roark model-migration question answer <migration-id> <question-id> --result-version <value>` - Answer an open question of a model migration
+- `roark model-migration question clear <migration-id> <question-id>` - Take back the answer to an open question of a model migration
 - `roark model-migration replay-set create --name <value> --byte-count <value>` - Start an upload of recorded requests
 - `roark model-migration replay-set get <replay-set-id>` - Get a set of recorded requests
 - `roark model-migration replay-set list` - List sets of recorded requests

@@ -228,6 +228,8 @@
     "./man/roark-model-migration-get.1",
     "./man/roark-model-migration-list.1",
     "./man/roark-model-migration-model-list.1",
+    "./man/roark-model-migration-question-answer.1",
+    "./man/roark-model-migration-question-clear.1",
     "./man/roark-model-migration-replay-set-create.1",
     "./man/roark-model-migration-replay-set-get.1",
     "./man/roark-model-migration-replay-set-list.1",
