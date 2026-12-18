@@ -6,7 +6,7 @@ roark\-autoimprove\-job\-create \- Start an Autoimprove job
 .B roark autoimprove job create
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re\-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. Pass issueId to fix an issue. The issue must be in this project and its conversations with the agent; the job is then the issue's fix, and Roark starts no automatic fix for it. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.
+Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re\-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. Pass issueId to fix an issue. The issue must be in this project and its conversations with the agent; the job is then the issue's fix, and Roark starts no automatic fix for it. With issueId and no objectiveMetricDefinitionId, the job starts with the defaults of a one\-click issue fix: the issue's check (or one Roark writes from it), a 90% pass rate and at most 50 simulated calls. It is refused with 409 when the agent cannot take a fix now (code improvement_cannot_start) or a job is live for it (code improvement_fix_already_running), with the reason in the message. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.
 .SH "API"
 POST /v1/autoimprove/job
 .SH "OPTIONS"
@@ -15,13 +15,13 @@ POST /v1/autoimprove/job
 The production agent to improve. It is never modified until you promote. Required.
 .TP
 \fB\-\-objective\-metric\-definition\-id\fR \fI<value>\fR
-The metric that defines success: a pass/fail metric, or a threshold variant of a scale metric (for example "PII Handling >= 4"). Roark measures the pass rate of this metric across simulated calls. Required.
+The metric that defines success: a pass/fail metric, or a threshold variant of a scale metric (for example "PII Handling >= 4"). Roark measures the pass rate of this metric across simulated calls. Required unless issueId is set; with issueId and no metric, the job is started with the defaults of a one\-click issue fix (the issue's check or one Roark writes from it, 90%, at most 50 simulated calls). Optional.
 .TP
 \fB\-\-objective\-label\fR \fI<value>\fR
-Human\-readable label for the objective, shown everywhere the job appears. Required.
+Human\-readable label for the objective, shown everywhere the job appears. Required with objectiveMetricDefinitionId. Optional.
 .TP
 \fB\-\-target\-value\fR \fI<value>\fR
-The pass\-rate percentage that counts as fixed. Defaults to 90. Optional.
+The pass\-rate percentage that counts as fixed. Defaults to 90, the only value an issue fix without objectiveMetricDefinitionId takes. Optional.
 .TP
 \fB\-\-staging\-agent\-id\fR \fI<value>\fR
 An existing agent to stage changes on instead of the default shadow clone. Must be a different agent from agentId, on the same provider. Does not apply to an agent hosted on Roark. Optional.
@@ -81,7 +81,7 @@ Send the stored credential to a base URL set by a project .roark.json. Refused b
 .PP
 .RS 4
 .nf
-roark autoimprove job create \-\-agent\-id <value> \-\-objective\-metric\-definition\-id <value> \-\-objective\-label <value>
+roark autoimprove job create \-\-agent\-id <value>
 .fi
 .RE
 .SH "ENVIRONMENT"

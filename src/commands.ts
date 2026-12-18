@@ -2054,7 +2054,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job',
     summary: 'Start an Autoimprove job',
     description:
-      "Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. Pass issueId to fix an issue. The issue must be in this project and its conversations with the agent; the job is then the issue's fix, and Roark starts no automatic fix for it. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.",
+      "Commission Roark on an objective. It sets up a staging copy (a shadow clone of the agent, your designated staging agent, or a copy of the settings for an agent hosted on Roark), authors a validation suite of simulated callers, measures a baseline, changes the staging configuration, and re-tests until the objective metric passes its target. Production is never touched by the loop; verified changes wait for promotion. An agent on a provider (Vapi, Retell, or ElevenLabs) requires an active integration with agent config writes enabled. An agent hosted on Roark requires nothing else. One live job per agent: starting a second returns a conflict. Pass issueId to fix an issue. The issue must be in this project and its conversations with the agent; the job is then the issue's fix, and Roark starts no automatic fix for it. With issueId and no objectiveMetricDefinitionId, the job starts with the defaults of a one-click issue fix: the issue's check (or one Roark writes from it), a 90% pass rate and at most 50 simulated calls. It is refused with 409 when the agent cannot take a fix now (code improvement_cannot_start) or a job is live for it (code improvement_fix_already_running), with the reason in the message. The job runs asynchronously; poll GET /v1/autoimprove/job/{jobId} or watch it in the dashboard. When its status is NEEDS_INPUT, answer via the answer endpoint; when AWAITING_PROMOTE, promote or dismiss.",
     positionals: [],
     flags: [
       {
@@ -2070,9 +2070,9 @@ export const COMMANDS: readonly CliCommand[] = [
         name: 'objective-metric-definition-id',
         path: ['objectiveMetricDefinitionId'],
         location: 'body',
-        required: true,
+        required: false,
         description:
-          'The metric that defines success: a pass/fail metric, or a threshold variant of a scale metric (for example "PII Handling >= 4"). Roark measures the pass rate of this metric across simulated calls.',
+          'The metric that defines success: a pass/fail metric, or a threshold variant of a scale metric (for example "PII Handling >= 4"). Roark measures the pass rate of this metric across simulated calls. Required unless issueId is set; with issueId and no metric, the job is started with the defaults of a one-click issue fix (the issue\'s check or one Roark writes from it, 90%, at most 50 simulated calls).',
         valueKind: 'string',
         repeatable: false,
       },
@@ -2080,8 +2080,9 @@ export const COMMANDS: readonly CliCommand[] = [
         name: 'objective-label',
         path: ['objectiveLabel'],
         location: 'body',
-        required: true,
-        description: 'Human-readable label for the objective, shown everywhere the job appears.',
+        required: false,
+        description:
+          'Human-readable label for the objective, shown everywhere the job appears. Required with objectiveMetricDefinitionId.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -2090,7 +2091,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['targetValue'],
         location: 'body',
         required: false,
-        description: 'The pass-rate percentage that counts as fixed. Defaults to 90.',
+        description:
+          'The pass-rate percentage that counts as fixed. Defaults to 90, the only value an issue fix without objectiveMetricDefinitionId takes.',
         valueKind: 'number',
         repeatable: false,
       },
