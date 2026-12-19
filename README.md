@@ -430,6 +430,10 @@ roark completion fish | source
 | Command                                                                                               | Description                                        |
 | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `roark simulation audio-clip list`                                                                    | List audio clips                                   |
+| `roark simulation auto-optimization cancel <auto-optimization-id>`                                    | Cancel an auto-optimization                        |
+| `roark simulation auto-optimization get <auto-optimization-id>`                                       | Get an auto-optimization                           |
+| `roark simulation auto-optimization list`                                                             | List auto-optimizations                            |
+| `roark simulation auto-optimization start --data '{ ... }'`                                           | Auto-optimize a simulation                         |
 | `roark simulation environment create --name <value> --background-noise <value>`                       | Create an environment                              |
 | `roark simulation environment delete <environment-id>`                                                | Delete an environment                              |
 | `roark simulation environment get <environment-id>`                                                   | Get an environment                                 |
