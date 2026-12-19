@@ -79,6 +79,7 @@ export const GROUPS: Readonly<Record<string, string>> = {
   'metric pronunciation-list entries': 'Manage metric pronunciation list entries',
   'metric variant': 'Manage metric variants',
   'model-migration': 'Manage model migrations',
+  'model-migration download': 'Read model migration download',
   'model-migration model': 'Read model migration models',
   'model-migration question': 'Read model migration questions',
   'model-migration replay-set': 'Manage model migration replay sets',
@@ -1445,7 +1446,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'put',
     httpPath: '/v1/agent/{agentId}',
     summary: 'Update an agent',
-    description: 'Updates an existing agent by its ID.',
+    description:
+      'Updates an existing agent by its ID. Fields left out keep their values, `autoimprove` included.',
     positionals: [
       {
         name: 'agent-id',
@@ -1538,6 +1540,37 @@ export const COMMANDS: readonly CliCommand[] = [
           'LEAD_QUALIFICATION',
           'COLLECTIONS',
           'OUTBOUND_CALLING',
+        ],
+        repeatable: true,
+      },
+      {
+        name: 'autoimprove',
+        path: ['autoimprove'],
+        location: 'body',
+        required: false,
+        description:
+          'What Roarky may change on the agent when it improves it by itself. Omit it to leave the agent as it is.',
+        valueKind: 'object',
+      },
+      {
+        name: 'autoimprove.locked',
+        path: ['autoimprove', 'locked'],
+        location: 'body',
+        required: true,
+        description:
+          "The parts of the agent that only you change. Roarky leaves them alone when it improves the agent by itself, and still changes them when a person asks it to. Every other part Roarky may change. PROMPT: the instructions the agent and its sub-agents follow; CALL_SETTINGS: how a conversation starts and ends: the first message, end phrases and timeouts; TRANSCRIBER: the transcriber that hears the caller, with its key terms; LLM_MODEL: the language model, with its temperature and token limit; VOICE: the voice the agent speaks in, with its speed and stability; LANGUAGE: the language the agent listens and speaks in; TURN_TAKING: when the agent replies and whether callers can interrupt; SUB_AGENTS: the sub-agents the agent hands a conversation to, and when; TOOLS: the tools the agent can use during a conversation; OTHER: any other setting of an agent Roark connects to. Replaces the agent's list: send every part you keep, and [] to let Roarky change everything.",
+        valueKind: 'array',
+        enumValues: [
+          'PROMPT',
+          'CALL_SETTINGS',
+          'TRANSCRIBER',
+          'LLM_MODEL',
+          'VOICE',
+          'LANGUAGE',
+          'TURN_TAKING',
+          'SUB_AGENTS',
+          'TOOLS',
+          'OTHER',
         ],
         repeatable: true,
       },
@@ -9150,6 +9183,33 @@ export const COMMANDS: readonly CliCommand[] = [
     bodyOpaque: false,
     bodyVariants: [],
     acceptsBody: true,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['model-migration', 'download', 'get'],
+    clientProperty: 'modelMigration',
+    methodName: 'getDownload',
+    httpMethod: 'get',
+    httpPath: '/v1/model-migration/{migrationId}/download/{kind}',
+    summary: "Get a link to a model migration result's download",
+    description:
+      "A link to one of the files the result offers, as `result.downloads` lists them: the rewritten prompts, the list of prompt changes, the kit to run it again, or the simulated conversations. Each download's `url` is this route. The link needs no credential and works for five minutes, so ask for it when the file is wanted.",
+    positionals: [
+      {
+        name: 'migration-id',
+        paramKey: 'migrationId',
+      },
+      {
+        name: 'kind',
+        paramKey: 'kind',
+      },
+    ],
+    flags: [],
+    hasParams: true,
+    paramsAllOptional: false,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
     requiresAuth: true,
   },
   {

@@ -223,6 +223,7 @@
     "./man/roark-model-migration-cancel.1",
     "./man/roark-model-migration-continue.1",
     "./man/roark-model-migration-create.1",
+    "./man/roark-model-migration-download-get.1",
     "./man/roark-model-migration-estimate.1",
     "./man/roark-model-migration-finish.1",
     "./man/roark-model-migration-get.1",
