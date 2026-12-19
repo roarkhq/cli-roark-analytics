@@ -73,7 +73,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark agent prompt update <agent-id> --prompt <value>` - Set an agent's prompt
 - `roark agent prompt version list <agent-id> <prompt-id>` - List a prompt's versions
 - `roark agent timeline get <agent-id>` - Get an agent's timeline
-- `roark agent update <agent-id>` - Update an agent
+- `roark agent update <agent-id> --autoimprove.locked <value>` - Update an agent
 - `roark agent version get <agent-id> <version-id>` - Get an agent version
 - `roark agent version list <agent-id>` - List an agent's versions
 - `roark agent version rollback <agent-id> <version-id>` - Roll an agent back to a version
@@ -226,6 +226,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark model-migration cancel <migration-id>` - Stop a model migration
 - `roark model-migration continue <migration-id> --spend-cap-usd-micros <value>` - Continue a model migration
 - `roark model-migration create --replay-set-id <value> --current-model <value> --candidates <value> --platform-answers <value> --platform-answers.api-family-may-change <value> --platform-answers.reasoning-effort-per-prompt <value> --name <value> --no-caller-details-confirmed <value> --spend-cap-usd-micros <value>` - Start a model migration
+- `roark model-migration download get <migration-id> <kind>` - Get a link to a model migration result's download
 - `roark model-migration estimate --replay-set-id <value> --current-model <value> --candidates <value> --platform-answers <value> --platform-answers.api-family-may-change <value> --platform-answers.reasoning-effort-per-prompt <value>` - Estimate a model migration
 - `roark model-migration finish <migration-id>` - Finish a model migration with what it has
 - `roark model-migration get <migration-id>` - Get a model migration
