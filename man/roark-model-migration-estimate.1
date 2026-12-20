@@ -31,6 +31,9 @@ May requests move between Chat Completions and Responses? One of: YES, NO, NOT_K
 .TP
 \fB\-\-platform\-answers.reasoning\-effort\-per\-prompt\fR \fI<value>\fR
 Can reasoning effort be set for each prompt on its own? One of: YES, NO, NOT_KNOWN. Required.
+.TP
+\fB\-\-platform\-answers.handover\-to\-self\fR \fI<value>\fR
+What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand\-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate ignores it. One of: CARRIES_ON, REFUSED, NOT_KNOWN. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR

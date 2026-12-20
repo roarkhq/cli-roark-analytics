@@ -9140,6 +9140,17 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'platform-answers.handover-to-self',
+        path: ['platformAnswers', 'handoverToSelf'],
+        location: 'body',
+        required: false,
+        description:
+          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate ignores it.',
+        valueKind: 'string',
+        enumValues: ['CARRIES_ON', 'REFUSED', 'NOT_KNOWN'],
+        repeatable: false,
+      },
+      {
         name: 'name',
         path: ['name'],
         location: 'body',
@@ -9289,6 +9300,17 @@ export const COMMANDS: readonly CliCommand[] = [
         description: 'Can reasoning effort be set for each prompt on its own?',
         valueKind: 'string',
         enumValues: ['YES', 'NO', 'NOT_KNOWN'],
+        repeatable: false,
+      },
+      {
+        name: 'platform-answers.handover-to-self',
+        path: ['platformAnswers', 'handoverToSelf'],
+        location: 'body',
+        required: false,
+        description:
+          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate ignores it.',
+        valueKind: 'string',
+        enumValues: ['CARRIES_ON', 'REFUSED', 'NOT_KNOWN'],
         repeatable: false,
       },
     ],
