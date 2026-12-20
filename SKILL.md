@@ -224,7 +224,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark metric variant list <id-or-slug>` - List a metric's variants
 - `roark metric variant update <id-or-slug> <variant-id>` - Update a metric variant
 - `roark model-migration cancel <migration-id>` - Stop a model migration
-- `roark model-migration continue <migration-id> --spend-cap-usd-micros <value>` - Continue a model migration
+- `roark model-migration continue <migration-id>` - Continue a model migration
 - `roark model-migration create --replay-set-id <value> --current-model <value> --candidates <value> --platform-answers <value> --platform-answers.api-family-may-change <value> --platform-answers.reasoning-effort-per-prompt <value> --name <value> --no-caller-details-confirmed <value> --spend-cap-usd-micros <value>` - Start a model migration
 - `roark model-migration download get <migration-id> <kind>` - Get a link to a model migration result's download
 - `roark model-migration estimate --replay-set-id <value> --current-model <value> --candidates <value> --platform-answers <value> --platform-answers.api-family-may-change <value> --platform-answers.reasoning-effort-per-prompt <value>` - Estimate a model migration
