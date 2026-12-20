@@ -6,7 +6,7 @@ roark\-model\-migration\-continue \- Continue a model migration
 .B roark model\-migration continue
 \fImigration\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.
+Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. When `run.resultOnlyFrom` is set, the run only writes its result again from the answers it has: it makes no call, charges nothing and keeps its cap, so send no cap. `POST /v1/model\-migration/{migrationId}/finish` does the same. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.
 .SH "API"
 POST /v1/model\-migration/{migrationId}/continue
 .SH "ARGUMENTS"
@@ -16,7 +16,7 @@ The migration\-id.
 .SH "OPTIONS"
 .TP
 \fB\-\-spend\-cap\-usd\-micros\fR \fI<value>\fR
-The cap in millionths of a dollar: a whole number above zero and at most 10,000 dollars. Required.
+The cap in millionths of a dollar: a whole number above zero and at most 10,000 dollars. Needed unless `run.resultOnlyFrom` is set: a run that only writes its result makes no call and keeps its cap, and ignores one sent. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
@@ -58,7 +58,7 @@ Send the stored credential to a base URL set by a project .roark.json. Refused b
 .PP
 .RS 4
 .nf
-roark model\-migration continue <migration\-id> \-\-spend\-cap\-usd\-micros <value>
+roark model\-migration continue <migration\-id>
 .fi
 .RE
 .SH "ENVIRONMENT"

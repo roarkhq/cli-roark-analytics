@@ -9035,7 +9035,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/{migrationId}/continue',
     summary: 'Continue a model migration',
     description:
-      'Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
+      'Carries on a migration that stopped at its spending cap or after 9 hours, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. When `run.resultOnlyFrom` is set, the run only writes its result again from the answers it has: it makes no call, charges nothing and keeps its cap, so send no cap. `POST /v1/model-migration/{migrationId}/finish` does the same. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
     positionals: [
       {
         name: 'migration-id',
@@ -9047,15 +9047,15 @@ export const COMMANDS: readonly CliCommand[] = [
         name: 'spend-cap-usd-micros',
         path: ['spendCapUsdMicros'],
         location: 'body',
-        required: true,
+        required: false,
         description:
-          'The cap in millionths of a dollar: a whole number above zero and at most 10,000 dollars.',
+          'The cap in millionths of a dollar: a whole number above zero and at most 10,000 dollars. Needed unless `run.resultOnlyFrom` is set: a run that only writes its result makes no call and keeps its cap, and ignores one sent.',
         valueKind: 'number',
         repeatable: false,
       },
     ],
     hasParams: true,
-    paramsAllOptional: false,
+    paramsAllOptional: true,
     bodyOpaque: false,
     bodyVariants: [],
     acceptsBody: true,
@@ -9307,7 +9307,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/{migrationId}/finish',
     summary: 'Finish a model migration with what it has',
     description:
-      'Writes the result of a stopped migration from what it has done, when `run.canFinish` is true, and makes no more calls: it charges nothing. The migration ends COMPLETED; a setting that did not answer every request is shown as not run. Read it until its status is COMPLETED.',
+      'Writes the result of a stopped migration from what it has done, when `run.canFinish` is true, and makes no more calls: it charges nothing. The migration ends COMPLETED; a setting that did not answer every request is shown as not run. Read it until its status is COMPLETED. A RUNNING migration is finished as soon as it can be. Once the model in use has answered every request, it stops sending at once and writes its result, as one a member stopped. Before that, it keeps running until the model in use has answered (spending under its cap meanwhile) and `run.finishRequestedAt` says it was asked; it then writes its result, or stops as CANCELLED when no setting has answered every request.',
     positionals: [
       {
         name: 'migration-id',
