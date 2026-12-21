@@ -7957,7 +7957,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/metric/definitions/{idOrSlug}',
     summary: 'Update a metric definition',
     description:
-      "Update the editable subset of a custom metric definition, addressed by its UUID or its stable `slug`. Only the supplied fields are changed; omitted fields are left unchanged. Every update creates a new immutable version; the response carries the advanced `versionId`. Immutable fields (scope, outputType, calcType, …) are rejected, and which fields are editable depends on the metric (e.g. derived metrics only allow `name`). A threshold also takes a new `operator` and `thresholdValue`: the threshold keeps its id, and everything that uses it grades against the new limit from then on. Roark's own metrics are rejected here: this endpoint edits the shared definition, which every workspace sees. To change one for your workspace alone, edit its variant with PUT /v1/metric/definitions/{idOrSlug}/variants/{variantId}, which forks it for you and leaves every other workspace on the original.",
+      "Update the editable subset of a custom metric definition, addressed by its UUID or its stable `slug`. Only the supplied fields are changed; omitted fields are left unchanged. Every update creates a new immutable version; the response carries the advanced `versionId`. Immutable fields (scope, outputType, calcType, …) are rejected, and which fields are editable depends on the metric (e.g. derived metrics only allow `name`). A threshold also takes a new `operator` and `thresholdValue`: the threshold keeps its id, and everything that uses it grades against the new limit from then on. Roark's own metrics are rejected here: this endpoint edits the shared definition, which every workspace sees. To change one for your workspace alone, edit its variant with PUT /v1/metric/definitions/{idOrSlug}/variants/{variantId}, which forks it for you and leaves every other workspace on the original. `opensIssues` is the exception: whether a live call that fails a threshold opens issues is a setting of your project, not of the definition, so it takes no new version and Roark’s own thresholds accept it.",
     positionals: [
       {
         name: 'id-or-slug',
@@ -8204,6 +8204,16 @@ export const COMMANDS: readonly CliCommand[] = [
           'EQUALS',
           'NOT_EQUALS',
         ],
+        repeatable: false,
+      },
+      {
+        name: 'opens-issues',
+        path: ['opensIssues'],
+        location: 'body',
+        required: false,
+        description:
+          'Whether a live call that fails this threshold opens or joins an issue in this project even when no alert watches it (THRESHOLD only). Applies to this project alone, so Roark’s own thresholds take it too. Omit to leave it unchanged.',
+        valueKind: 'boolean',
         repeatable: false,
       },
       {
