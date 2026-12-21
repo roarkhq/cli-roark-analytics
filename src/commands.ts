@@ -9035,7 +9035,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/model-migration/{migrationId}/continue',
     summary: 'Continue a model migration',
     description:
-      'Carries on a migration that stopped at its spending cap or at its time limit, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept and not paid for twice. Send the cap: the same, or higher to carry on one that stopped at its cap. When `run.resultOnlyFrom` is set, the run only writes its result again from the answers it has: it makes no call, charges nothing and keeps its cap, so send no cap. `POST /v1/model-migration/{migrationId}/finish` does the same. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
+      'Carries on a migration that stopped at its spending cap or at its time limit, that was stopped, or that failed, when `run.canContinue` is true. What it has done is kept: calls that had answered are not sent again, only calls the provider had failed. Send the cap: the same, or higher to carry on one that stopped at its cap. When `run.resultOnlyFrom` is set, the run only writes its result again from the answers it has: it makes no call, charges nothing and keeps its cap, so send no cap. `POST /v1/model-migration/{migrationId}/finish` does the same. Needs a credential that acts as a person: a personal API key with write access, made in Settings, or the key an MCP connector received when someone signed it in. Any other project API key is refused with `model_migration_personal_credential_required`, and so is a person who may no longer change agents in the project.',
     positionals: [
       {
         name: 'migration-id',
@@ -9145,7 +9145,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate ignores it.',
+          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate says in `handoverToSelfPromptKeys` when the file has such a hand-over, and ignores this answer.',
         valueKind: 'string',
         enumValues: ['CARRIES_ON', 'REFUSED', 'NOT_KNOWN'],
         repeatable: false,
@@ -9308,7 +9308,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate ignores it.',
+          'What your platform does when an agent hands the conversation over to the agent already speaking. CARRIES_ON: the agent is told and carries on. REFUSED: the hand-over is refused. Only simulated conversations use it. Left out or NOT_KNOWN: a setting whose simulated conversations had one is held back, and the result asks you. The estimate says in `handoverToSelfPromptKeys` when the file has such a hand-over, and ignores this answer.',
         valueKind: 'string',
         enumValues: ['CARRIES_ON', 'REFUSED', 'NOT_KNOWN'],
         repeatable: false,
