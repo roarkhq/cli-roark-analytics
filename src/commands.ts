@@ -800,7 +800,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: true,
         description:
-          'The settings to change. Omitted settings stay as they are; null clears one to the runtime default. subAgents replaces every speaker, model configs included, and must include `main`; in a model config, omitted fields use the runtime default.',
+          "The settings to change. Omitted settings stay as they are; null clears one to the runtime default. subAgents replaces every speaker, model configs included, and must include `main`; in a model config, omitted fields use the runtime default. A speaker's actions go in its `systemPrompt` as tokens: `#{press_keys:1w2#}` presses keys on the keypad (`w` waits), `#{caller_keys:1}` is the caller pressing keys, `#{end_call}` ends the call, `#{tool:<toolDefinitionId>}` calls a bound tool, and `@{agent:<key>}` hands off. A speaker's `tools` are custom, calendar and MCP tools only: binding the built-in dtmf, end_call or handoff tool stops the draft from publishing.",
         valueKind: 'object',
       },
       {
