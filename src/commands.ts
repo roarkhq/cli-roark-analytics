@@ -2346,19 +2346,30 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/rollback',
     summary: 'Roll back a promoted Autoimprove job',
     description:
-      'Undo a promoted job on an agent hosted on Roark: the version that was live before the job goes live again, published as a new version. Only the latest change can be undone this way. Once another version is live, roll back to the version you want through the agent version endpoints instead.',
+      'Undo a promoted job on an agent hosted on Roark: the version that was live before the job goes live again, published as a new version. Only the latest change can be undone this way. Once another version is live, roll back to the version you want through the agent version endpoints instead. The body is optional. Send `reopenIssue: true` to reopen the issue the job resolved at the same time (issueReopenedAt says when it did). Roark does not start another job for that issue by itself, so it waits for you. Without it, the issue stays resolved.',
     positionals: [
       {
         name: 'job-id',
         paramKey: 'jobId',
       },
     ],
-    flags: [],
-    hasParams: false,
+    flags: [
+      {
+        name: 'reopen-issue',
+        path: ['reopenIssue'],
+        location: 'body',
+        required: false,
+        description:
+          "Also reopen the issue the job resolved, in the same step. The issue is reopened, not counted as a regression, and Roark does not start another job for it by itself: start the next one yourself. Ignored when the job's issue is not resolved by this job (already open, resolved another way, or none). Defaults to false.",
+        valueKind: 'boolean',
+        repeatable: false,
+      },
+    ],
+    hasParams: true,
     paramsAllOptional: true,
     bodyOpaque: false,
     bodyVariants: [],
-    acceptsBody: false,
+    acceptsBody: true,
     requiresAuth: true,
   },
   {
