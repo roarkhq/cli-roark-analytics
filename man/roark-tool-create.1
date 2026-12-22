@@ -6,7 +6,7 @@ roark\-tool\-create \- Create a tool
 .B roark tool create
 [\fIoptions\fR]
 .SH "DESCRIPTION"
-Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, or `mcp` for it to call a tool on an MCP server connected to the project. Header values are returned on read, so keep secrets out of them.
+Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, `mcp` for it to call a tool on an MCP server connected to the project, or `transfer` for it to put the caller through to a person: a fixed number or SIP address, or `LOOKUP` to ask your server where each call goes. Header values are returned on read, so keep secrets out of them.
 .SH "API"
 POST /v1/tool
 .SH "OPTIONS"
@@ -73,6 +73,18 @@ The tool as the server names it Required.
 .TP
 \fB\-\-mcp.messages\fR \fI<value>\fR
 Optional.
+.TP
+\fB\-\-transfer\fR \fI<value>\fR
+Makes this a transfer tool: the agent puts the caller through to a person. It takes no runtime, no calendar and no MCP server, and inputs only with a LOOKUP destination (the inputs are sent in its request). Use only a number, SIP address or URL the user gave: never make one up, since a wrong destination puts real callers through to a stranger. On update, omitting it makes the tool an ordinary one. Optional.
+.TP
+\fB\-\-transfer.destination\fR \fI<value>\fR
+Required.
+.TP
+\fB\-\-transfer.briefing\fR \fI<value>\fR
+What the person hears before the caller is connected, in the agent voice: { "type": "TEXT", "text": "..." } (up to 300 characters) or { "type": "SUMMARY" } for two sentences on the call so far. Leave it out or null to put the caller straight through. Not available on speech\-to\-speech models. Optional.
+.TP
+\fB\-\-transfer.messages\fR \fI<value>\fR
+Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
@@ -114,7 +126,7 @@ Send the stored credential to a base URL set by a project .roark.json. Refused b
 .PP
 .RS 4
 .nf
-roark tool create \-\-name <value> \-\-description <value> \-\-runtime.request <value> \-\-calendar.calendar\-connection\-id <value> \-\-calendar.operation <value> \-\-calendar.appointment\-types <value> \-\-mcp.mcp\-server\-id <value> \-\-mcp.tool <value>
+roark tool create \-\-name <value> \-\-description <value> \-\-runtime.request <value> \-\-calendar.calendar\-connection\-id <value> \-\-calendar.operation <value> \-\-calendar.appointment\-types <value> \-\-mcp.mcp\-server\-id <value> \-\-mcp.tool <value> \-\-transfer.destination <value>
 .fi
 .RE
 .SH "ENVIRONMENT"

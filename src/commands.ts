@@ -13736,7 +13736,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool',
     summary: 'Create a tool',
     description:
-      'Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, or `mcp` for it to call a tool on an MCP server connected to the project. Header values are returned on read, so keep secrets out of them.',
+      'Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, `mcp` for it to call a tool on an MCP server connected to the project, or `transfer` for it to put the caller through to a person: a fixed number or SIP address, or `LOOKUP` to ask your server where each call goes. Header values are returned on read, so keep secrets out of them.',
     positionals: [],
     flags: [
       {
@@ -13907,6 +13907,41 @@ export const COMMANDS: readonly CliCommand[] = [
       {
         name: 'mcp.messages',
         path: ['mcp', 'messages'],
+        location: 'body',
+        required: false,
+        valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'transfer',
+        path: ['transfer'],
+        location: 'body',
+        required: false,
+        description:
+          'Makes this a transfer tool: the agent puts the caller through to a person. It takes no runtime, no calendar and no MCP server, and inputs only with a LOOKUP destination (the inputs are sent in its request). Use only a number, SIP address or URL the user gave: never make one up, since a wrong destination puts real callers through to a stranger. On update, omitting it makes the tool an ordinary one.',
+        valueKind: 'object',
+      },
+      {
+        name: 'transfer.destination',
+        path: ['transfer', 'destination'],
+        location: 'body',
+        required: true,
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'transfer.briefing',
+        path: ['transfer', 'briefing'],
+        location: 'body',
+        required: false,
+        description:
+          'What the person hears before the caller is connected, in the agent voice: { "type": "TEXT", "text": "..." } (up to 300 characters) or { "type": "SUMMARY" } for two sentences on the call so far. Leave it out or null to put the caller straight through. Not available on speech-to-speech models.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'transfer.messages',
+        path: ['transfer', 'messages'],
         location: 'body',
         required: false,
         valueKind: 'object',
@@ -14010,7 +14045,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool/{toolId}',
     summary: 'Update a tool',
     description:
-      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar and MCP tool. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar or mcp makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
+      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool and transfer. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp or transfer makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
     positionals: [
       {
         name: 'tool-id',
@@ -14186,6 +14221,41 @@ export const COMMANDS: readonly CliCommand[] = [
       {
         name: 'mcp.messages',
         path: ['mcp', 'messages'],
+        location: 'body',
+        required: false,
+        valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'transfer',
+        path: ['transfer'],
+        location: 'body',
+        required: false,
+        description:
+          'Makes this a transfer tool: the agent puts the caller through to a person. It takes no runtime, no calendar and no MCP server, and inputs only with a LOOKUP destination (the inputs are sent in its request). Use only a number, SIP address or URL the user gave: never make one up, since a wrong destination puts real callers through to a stranger. On update, omitting it makes the tool an ordinary one.',
+        valueKind: 'object',
+      },
+      {
+        name: 'transfer.destination',
+        path: ['transfer', 'destination'],
+        location: 'body',
+        required: true,
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'transfer.briefing',
+        path: ['transfer', 'briefing'],
+        location: 'body',
+        required: false,
+        description:
+          'What the person hears before the caller is connected, in the agent voice: { "type": "TEXT", "text": "..." } (up to 300 characters) or { "type": "SUMMARY" } for two sentences on the call so far. Leave it out or null to put the caller straight through. Not available on speech-to-speech models.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'transfer.messages',
+        path: ['transfer', 'messages'],
         location: 'body',
         required: false,
         valueKind: 'object',
@@ -14313,6 +14383,9 @@ export const COMMANDS: readonly CliCommand[] = [
           'ISSUE_RESOLVED',
           'SIMULATION_RESOURCE_GENERATION_COMPLETED',
           'SIMULATION_RESOURCE_GENERATION_FAILED',
+          'CALL_TRANSFER_STARTED',
+          'CALL_TRANSFER_CONNECTED',
+          'CALL_TRANSFER_FAILED',
         ],
         repeatable: true,
       },

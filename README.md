@@ -499,13 +499,13 @@ roark completion fish | source
 
 ### tool
 
-| Command                                                                                                                                                                                                                                                 | Description   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `roark tool create --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value>`           | Create a tool |
-| `roark tool delete <tool-id>`                                                                                                                                                                                                                           | Delete a tool |
-| `roark tool get <tool-id>`                                                                                                                                                                                                                              | Get a tool    |
-| `roark tool list`                                                                                                                                                                                                                                       | List tools    |
-| `roark tool update <tool-id> --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value>` | Update a tool |
+| Command                                                                                                                                                                                                                                                                                | Description   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `roark tool create --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value> --transfer.destination <value>`           | Create a tool |
+| `roark tool delete <tool-id>`                                                                                                                                                                                                                                                          | Delete a tool |
+| `roark tool get <tool-id>`                                                                                                                                                                                                                                                             | Get a tool    |
+| `roark tool list`                                                                                                                                                                                                                                                                      | List tools    |
+| `roark tool update <tool-id> --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value> --transfer.destination <value>` | Update a tool |
 
 ### usage
 

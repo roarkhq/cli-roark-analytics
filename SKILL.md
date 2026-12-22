@@ -312,11 +312,11 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark simulation tool-fixture delete <fixture-id>` - Delete a tool fixture
 - `roark simulation tool-fixture list` - List tool fixtures
 - `roark simulation tool-fixture update <fixture-id>` - Update a tool fixture
-- `roark tool create --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value>` - Create a tool
+- `roark tool create --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value> --transfer.destination <value>` - Create a tool
 - `roark tool delete <tool-id>` - Delete a tool
 - `roark tool get <tool-id>` - Get a tool
 - `roark tool list` - List tools
-- `roark tool update <tool-id> --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value>` - Update a tool
+- `roark tool update <tool-id> --name <value> --description <value> --runtime.request <value> --calendar.calendar-connection-id <value> --calendar.operation <value> --calendar.appointment-types <value> --mcp.mcp-server-id <value> --mcp.tool <value> --transfer.destination <value>` - Update a tool
 - `roark usage get --from <value> --to <value>` - Get usage and cost
 - `roark webhook create --url <value> --events <value>` - Create a webhook
 - `roark webhook delete <webhook-id>` - Delete a webhook

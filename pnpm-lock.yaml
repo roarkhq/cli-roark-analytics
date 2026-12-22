@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@roarkanalytics/sdk':
-        specifier: ^11.29.0
-        version: 11.29.0
+        specifier: ^11.40.0
+        version: 11.40.0
       commander:
         specifier: ^14.0.3
         version: 14.0.3
@@ -386,8 +386,8 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@roarkanalytics/sdk@11.29.0':
-    resolution: {integrity: sha512-kxznqihSZcTrraSV8eN6WjNbJgdbxVF2vma6AXC1T+E6xFBd8XnwlYKxPUb/2yxG+Ce/QeMClO9BT35QfVTIHw==}
+  '@roarkanalytics/sdk@11.40.0':
+    resolution: {integrity: sha512-VRTlMqK4fa3TUpyFujco9kyh7mjAla6nG/Zk8sefpOZPyH9ZgSHbCtfnnIeydPB+Xsu5P9y5P7F83aehUtsfbg==}
 
   '@sinclair/typebox@0.27.12':
     resolution: {integrity: sha512-hhyNJ+nbR6ZR7pToHvllEFun9TL0sbL+tk/ON75lo+Xas054uez98qRbsuNt7MBCyZKK4+8Yli/OAGZhmfBZ/g==}
@@ -2100,7 +2100,7 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.2
 
-  '@roarkanalytics/sdk@11.29.0': {}
+  '@roarkanalytics/sdk@11.40.0': {}
 
   '@sinclair/typebox@0.27.12': {}
 
