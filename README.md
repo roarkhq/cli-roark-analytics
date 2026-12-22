@@ -341,6 +341,16 @@ roark completion fish | source
 | `roark http-request-definition list`                                 | List HTTP request definitions     |
 | `roark http-request-definition update <definition-id>`               | Update an HTTP request definition |
 
+### knowledge-base
+
+| Command                                                            | Description             |
+| ------------------------------------------------------------------ | ----------------------- |
+| `roark knowledge-base create --name <value> --source-type <value>` | Create a knowledge base |
+| `roark knowledge-base delete <knowledge-base-id>`                  | Delete a knowledge base |
+| `roark knowledge-base get <knowledge-base-id>`                     | Get a knowledge base    |
+| `roark knowledge-base list`                                        | List knowledge bases    |
+| `roark knowledge-base update <knowledge-base-id>`                  | Update a knowledge base |
+
 ### live-report
 
 | Command                                                                                               | Description                     |

@@ -1,0 +1,103 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-KNOWLEDGE\-BASE\-UPDATE" "1" "" "roark-knowledge-base-update" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-knowledge\-base\-update \- Update a knowledge base
+.SH "SYNOPSIS"
+.B roark knowledge\-base update
+\fIknowledge\-base\-id\fR [\fIoptions\fR]
+.SH "DESCRIPTION"
+Changes the name, the description, or the content of a knowledge base. Content can be replaced for TEXT, JSON and URL knowledge bases, not FILE ones. Agents keep reading the copy they were published with until they are published again; metrics read the new content at once.
+.SH "API"
+PUT /v1/knowledge\-base/{id}
+.SH "ARGUMENTS"
+.TP
+\fIknowledge\-base\-id\fR
+Knowledge base ID
+.SH "OPTIONS"
+.TP
+\fB\-\-name\fR \fI<value>\fR
+New name. Unique within the project. Optional.
+.TP
+\fB\-\-description\fR \fI<value>\fR
+New description. Null clears it. Optional.
+.TP
+\fB\-\-content\fR \fI<value>\fR
+New content, for TEXT, JSON and URL knowledge bases. A FILE knowledge base cannot be edited: create a new one. Agents keep the copy they were published with until they are published again. Optional.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark knowledge\-base update <knowledge\-base\-id>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)

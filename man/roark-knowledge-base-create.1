@@ -1,0 +1,114 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-KNOWLEDGE\-BASE\-CREATE" "1" "" "roark-knowledge-base-create" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-knowledge\-base\-create \- Create a knowledge base
+.SH "SYNOPSIS"
+.B roark knowledge\-base create
+[\fIoptions\fR]
+.SH "DESCRIPTION"
+Creates a knowledge base. TEXT and JSON sources accept inline `content`. FILE sources require `filename`, `mimeType`, and base64\-encoded `contentBase64`: the file is decoded server\-side, stored, and (for PDFs) text\-extracted before the response returns. URL sources require `url`, a public page that is read into markdown before the response returns.
+.SH "API"
+POST /v1/knowledge\-base
+.SH "OPTIONS"
+.TP
+\fB\-\-name\fR \fI<value>\fR
+Customer\-facing name. Unique within the project. Required. Required.
+.TP
+\fB\-\-description\fR \fI<value>\fR
+Optional short blurb shown in pickers. Optional.
+.TP
+\fB\-\-source\-type\fR \fI<value>\fR
+How the content is provided: TEXT or JSON inline in `content`, FILE as `contentBase64`, URL as a public page in `url` that is read once into markdown. One of: TEXT, FILE, JSON, URL. Required.
+.TP
+\fB\-\-content\fR \fI<value>\fR
+For TEXT: raw markdown/text. For JSON: a JSON string (validated server\-side and re\-formatted with stable whitespace). Required for TEXT and JSON; omit for FILE. Optional.
+.TP
+\fB\-\-filename\fR \fI<value>\fR
+For FILE: customer\-supplied filename (informational only — used for download links). Optional.
+.TP
+\fB\-\-mime\-type\fR \fI<value>\fR
+For FILE: mime type of the uploaded file. Only `application/pdf`, `text/plain`, and `text/markdown` are accepted. One of: application/pdf, text/plain, text/markdown. Optional.
+.TP
+\fB\-\-content\-base64\fR \fI<value>\fR
+For FILE: base64\-encoded file bytes. Required for FILE. Max 10 MB after decoding. PDFs are text\-extracted server\-side; image\-only PDFs are rejected. Optional.
+.TP
+\fB\-\-url\fR \fI<value>\fR
+For URL: the public page to read. Required for URL. It is read once, when the knowledge base is created. Optional.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark knowledge\-base create \-\-name <value> \-\-source\-type <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)
