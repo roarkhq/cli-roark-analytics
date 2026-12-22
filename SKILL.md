@@ -191,6 +191,11 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark http-request-definition get <definition-id>` - Get an HTTP request definition
 - `roark http-request-definition list` - List HTTP request definitions
 - `roark http-request-definition update <definition-id>` - Update an HTTP request definition
+- `roark knowledge-base create --name <value> --source-type <value>` - Create a knowledge base
+- `roark knowledge-base delete <knowledge-base-id>` - Delete a knowledge base
+- `roark knowledge-base get <knowledge-base-id>` - Get a knowledge base
+- `roark knowledge-base list` - List knowledge bases
+- `roark knowledge-base update <knowledge-base-id>` - Update a knowledge base
 - `roark live-report create --name <value> --notifications.email <value> --notifications.slack <value>` - Create a live report
 - `roark live-report delete <report-id>` - Delete a live report
 - `roark live-report document get <report-id> <document-id>` - Get a report document
