@@ -13962,7 +13962,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/tool/{toolId}',
     summary: 'Delete a tool',
-    description: 'Deletes a tool no agent version uses. A tool an agent version uses returns 409.',
+    description:
+      "Deletes a tool. Past calls keep its name and results, and its name can be used again. Returns 409 while an agent that can still run the tool uses it: the agent's draft, live or earlier published versions, or a version still finishing calls. A deleted agent or a discarded draft does not count.",
     positionals: [
       {
         name: 'tool-id',
