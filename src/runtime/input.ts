@@ -148,10 +148,10 @@ export interface BuildArgsInput {
   stdin?: unknown;
 }
 
-/** Commander stores `--outbound-dial-type` under `outboundDialType`. */
+/** Commander stores `--outbound-dial-type` under `outboundDialType`, and leaves the dots in a dotted name. */
 export const optionKey = (flagName: string): string =>
   flagName
-    .split(/[.-]/)
+    .split('-')
     .map((part, index) => (index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1)))
     .join('');
 
@@ -196,6 +196,8 @@ export const buildArgs = (input: BuildArgsInput): unknown[] => {
 
   for (const flag of command.flags) {
     if (!flag.required) continue;
+    // A field of an optional object is only required once that object is sent.
+    if (flag.path.length > 1 && (readPath(params, flag.path.slice(0, -1)) ?? null) === null) continue;
     if (readPath(params, flag.path) === undefined) {
       throw new UsageError(`--${flag.name} is required`);
     }

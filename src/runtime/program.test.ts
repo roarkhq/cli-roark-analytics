@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { assertBaseUrlIsTrusted, createProgram, deletionTarget, resolveOutput, run } from './program';
 import { resolveConfig, type CliConfig } from './config';
 import { EXIT, UsageError } from './errors';
+import { COMMANDS } from '../commands';
 import type { CliCommand } from './types';
 import { version } from '../version';
 
@@ -36,6 +37,45 @@ const AGENT_LIST: CliCommand = {
   bodyOpaque: false,
   bodyVariants: [],
   acceptsBody: false,
+  requiresAuth: true,
+};
+
+/** `POST /v1/agent`, which takes either an `endpoint` or a voice pipeline, never both. */
+const AGENT_CREATE: CliCommand = {
+  commandPath: ['agent', 'create'],
+  clientProperty: 'agent',
+  methodName: 'create',
+  httpMethod: 'post',
+  httpPath: '/v1/agent',
+  summary: 'Create an agent',
+  positionals: [],
+  flags: (
+    [
+      ['name', true],
+      ['provider', false],
+      ['prompt', false],
+      ['endpoint', false],
+      ['endpoint.value', false],
+      ['endpoint.direction', true],
+      ['tts', false],
+      ['tts.provider', true],
+      ['tts.voice-id', true],
+      ['llm', false],
+      ['llm.provider', true],
+      ['llm.model', true],
+    ] as const
+  ).map(([name, required]) => ({
+    name,
+    path: name.replace('voice-id', 'voiceId').split('.'),
+    location: 'body',
+    required,
+    valueKind: ['endpoint', 'tts', 'llm'].includes(name) ? 'object' : 'string',
+  })),
+  hasParams: true,
+  paramsAllOptional: false,
+  bodyOpaque: false,
+  bodyVariants: [],
+  acceptsBody: true,
   requiresAuth: true,
 };
 
@@ -336,6 +376,65 @@ describe('run: argv reaches the request', () => {
     requests.length = 0;
     expect(await invoke('agent', 'list', '--project', 'proj_flag')).toBe(EXIT.ok);
     expect(requests[0]!.headers.get('x-roark-project-id')).toBe('proj_flag');
+  });
+});
+
+describe('run: dotted flags', () => {
+  beforeEach(() => writeUser({ bearerToken: 'stored-token', baseURL: 'https://api.example' }));
+
+  const generated = (...argv: string[]): Promise<number> =>
+    run({ ...OPTIONS, commands: COMMANDS }, ['node', 'roark', ...argv]);
+
+  it('reach the nested field of the body', async () => {
+    const status = await generated(
+      ...['agent', 'create', '--name', 'Mine'],
+      ...['--endpoint.value', '+14155550123', '--endpoint.direction', 'INCOMING'],
+    );
+
+    expect(status).toBe(EXIT.ok);
+    expect(await requests[0]!.json()).toEqual({
+      name: 'Mine',
+      endpoint: { value: '+14155550123', direction: 'INCOMING' },
+    });
+  });
+});
+
+describe('run: required fields of an optional object', () => {
+  beforeEach(() => writeUser({ bearerToken: 'stored-token', baseURL: 'https://api.example' }));
+
+  const create = (...argv: string[]): Promise<number> =>
+    run({ ...OPTIONS, commands: [AGENT_CREATE] }, ['node', 'roark', 'agent', 'create', ...argv]);
+
+  it('are not asked for when the object is not sent', async () => {
+    expect(await create('--name', 'Desk', '--provider', 'roark', '--prompt', 'Say hi.')).toBe(EXIT.ok);
+    expect(await create('--name', 'Mine', '--endpoint.direction', 'INCOMING')).toBe(EXIT.ok);
+    expect(await create('--name', 'Mine', '--data', '{"endpoint":null}')).toBe(EXIT.ok);
+
+    expect(await Promise.all(requests.map((request) => request.json()))).toEqual([
+      { name: 'Desk', provider: 'roark', prompt: 'Say hi.' },
+      { name: 'Mine', endpoint: { direction: 'INCOMING' } },
+      { name: 'Mine', endpoint: null },
+    ]);
+  });
+
+  it('are still asked for when part of the object is sent', async () => {
+    expect(await create('--name', 'Desk', '--tts.provider', 'CARTESIA')).toBe(EXIT.usage);
+    expect(stderr()).toContain('--tts.voice-id is required');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('let the generated `tool create` send one kind of tool', async () => {
+    const status = await run({ ...OPTIONS, commands: COMMANDS }, [
+      ...['node', 'roark', 'tool', 'create', '--name', 'transfer', '--description', 'Reach a person'],
+      ...['--transfer.destination', '+14155550123'],
+    ]);
+
+    expect(status).toBe(EXIT.ok);
+    expect(await requests[0]!.json()).toEqual({
+      name: 'transfer',
+      description: 'Reach a person',
+      transfer: { destination: '+14155550123' },
+    });
   });
 });
 
