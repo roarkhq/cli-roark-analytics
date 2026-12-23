@@ -1,9 +1,11 @@
+import { Option } from 'commander';
 import { closeSync, mkdtempSync, openSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { buildArgs, coerceFlag, optionKey, setPath, stdinIsPiped } from './input';
 import { UsageError } from './errors';
+import { COMMANDS } from '../commands';
 import type { CliCommand, CliFlag } from './types';
 
 const flag = (overrides: Partial<CliFlag> & Pick<CliFlag, 'name' | 'path'>): CliFlag => ({
@@ -36,9 +38,19 @@ describe('optionKey', () => {
     expect(optionKey('limit')).toBe('limit');
   });
 
-  it('flattens a dotted leaf the same way Commander does', () => {
-    expect(optionKey('persona.name')).toBe('personaName');
-    expect(optionKey('persona.first-name')).toBe('personaFirstName');
+  it('keeps the dots in a dotted leaf, as Commander does', () => {
+    expect(optionKey('persona.name')).toBe('persona.name');
+    expect(optionKey('persona.first-name')).toBe('persona.firstName');
+  });
+
+  it('agrees with Commander on every generated flag', () => {
+    // Commander reads a leading `no-` as a negation, which `optionKey` does not model.
+    const names = [...new Set(COMMANDS.flatMap((entry) => entry.flags.map((flag_) => flag_.name)))].filter(
+      (name) => !name.startsWith('no-'),
+    );
+    expect(names.map(optionKey)).toEqual(
+      names.map((name) => new Option(`--${name} <value>`).attributeName()),
+    );
   });
 });
 
@@ -209,7 +221,7 @@ describe('buildArgs', () => {
     const definition = command({
       flags: [flag({ name: 'persona.name', path: ['persona', 'name'] })],
     });
-    expect(buildArgs({ command: definition, positionals: [], options: { personaName: 'Ada' } })).toEqual([
+    expect(buildArgs({ command: definition, positionals: [], options: { 'persona.name': 'Ada' } })).toEqual([
       { persona: { name: 'Ada' } },
     ]);
   });

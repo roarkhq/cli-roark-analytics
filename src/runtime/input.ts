@@ -148,10 +148,10 @@ export interface BuildArgsInput {
   stdin?: unknown;
 }
 
-/** Commander stores `--outbound-dial-type` under `outboundDialType`. */
+/** Commander stores `--outbound-dial-type` under `outboundDialType`, and leaves the dots in a dotted name. */
 export const optionKey = (flagName: string): string =>
   flagName
-    .split(/[.-]/)
+    .split('-')
     .map((part, index) => (index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1)))
     .join('');
 

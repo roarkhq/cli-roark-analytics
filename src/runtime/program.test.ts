@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { assertBaseUrlIsTrusted, createProgram, deletionTarget, resolveOutput, run } from './program';
 import { resolveConfig, type CliConfig } from './config';
 import { EXIT, UsageError } from './errors';
+import { COMMANDS } from '../commands';
 import type { CliCommand } from './types';
 import { version } from '../version';
 
@@ -336,6 +337,26 @@ describe('run: argv reaches the request', () => {
     requests.length = 0;
     expect(await invoke('agent', 'list', '--project', 'proj_flag')).toBe(EXIT.ok);
     expect(requests[0]!.headers.get('x-roark-project-id')).toBe('proj_flag');
+  });
+});
+
+describe('run: dotted flags', () => {
+  beforeEach(() => writeUser({ bearerToken: 'stored-token', baseURL: 'https://api.example' }));
+
+  const generated = (...argv: string[]): Promise<number> =>
+    run({ ...OPTIONS, commands: COMMANDS }, ['node', 'roark', ...argv]);
+
+  it('reach the nested field of the body', async () => {
+    const status = await generated(
+      ...['agent', 'create', '--name', 'Mine'],
+      ...['--endpoint.value', '+14155550123', '--endpoint.direction', 'INCOMING'],
+    );
+
+    expect(status).toBe(EXIT.ok);
+    expect(await requests[0]!.json()).toEqual({
+      name: 'Mine',
+      endpoint: { value: '+14155550123', direction: 'INCOMING' },
+    });
   });
 });
 
