@@ -196,6 +196,8 @@ export const buildArgs = (input: BuildArgsInput): unknown[] => {
 
   for (const flag of command.flags) {
     if (!flag.required) continue;
+    // A field of an optional object is only required once that object is sent.
+    if (flag.path.length > 1 && (readPath(params, flag.path.slice(0, -1)) ?? null) === null) continue;
     if (readPath(params, flag.path) === undefined) {
       throw new UsageError(`--${flag.name} is required`);
     }
