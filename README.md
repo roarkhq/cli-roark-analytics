@@ -392,6 +392,8 @@ roark completion fish | source
 | `roark metric variant get <id-or-slug> <variant-id>`                             | Get a metric variant                      |
 | `roark metric variant list <id-or-slug>`                                         | List a metric's variants                  |
 | `roark metric variant update <id-or-slug> <variant-id>`                          | Update a metric variant                   |
+| `roark metric voice-compliance get`                                              | Get voice compliance jurisdictions        |
+| `roark metric voice-compliance update --jurisdictions <value>`                   | Set voice compliance jurisdictions        |
 
 ### model-migration
 
