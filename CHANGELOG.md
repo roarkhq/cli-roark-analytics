@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.127.1](https://github.com/roarkhq/cli-roark-analytics/compare/v0.127.0...v0.127.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* send dotted flags, and stop asking for fields of objects that were not sent ([#320](https://github.com/roarkhq/cli-roark-analytics/issues/320)) ([9e1b295](https://github.com/roarkhq/cli-roark-analytics/commit/9e1b295569c2fbbe4ad98d32b68875bce9f38e83))
+
 ## [0.127.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.126.0...v0.127.0) (2026-12-23)
 
 
