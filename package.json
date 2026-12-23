@@ -225,6 +225,8 @@
     "./man/roark-metric-variant-get.1",
     "./man/roark-metric-variant-list.1",
     "./man/roark-metric-variant-update.1",
+    "./man/roark-metric-voice-compliance-get.1",
+    "./man/roark-metric-voice-compliance-update.1",
     "./man/roark-model-migration-cancel.1",
     "./man/roark-model-migration-continue.1",
     "./man/roark-model-migration-create.1",
