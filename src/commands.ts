@@ -180,7 +180,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'The industry the agent serves. Recorded on the agent, so its simulation setup starts from that industry.',
+          'The industry the agent serves. Recorded on the agent, so its simulation setup starts from that industry. It also picks the models recommended for whichever of `stt`, `llm` and `tts` you leave out.',
         valueKind: 'string',
         enumValues: [
           'HEALTHCARE',
@@ -259,7 +259,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['tts'],
         location: 'body',
         required: false,
-        description: 'Optional provider voice the hosted agent speaks with',
+        description:
+          "Optional provider voice the hosted agent speaks with. When omitted along with `voice`, a voice on the model recommended for the agent's industry",
         valueKind: 'object',
       },
       {
@@ -296,7 +297,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "The provider's voice model, for example eleven_flash_v2_5. Its current one when omitted",
+          "The provider's voice model, for example eleven_flash_v2_5. When omitted, the one recommended for the agent's industry if it is this provider's, otherwise the provider's current one",
         valueKind: 'string',
         repeatable: false,
       },
@@ -305,7 +306,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['stt'],
         location: 'body',
         required: false,
-        description: "Optional transcriber the hosted agent hears with. Roark's default when omitted",
+        description:
+          "Optional transcriber the hosted agent hears with. The one recommended for the agent's industry when omitted",
         valueKind: 'object',
       },
       {
@@ -341,7 +343,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['llm'],
         location: 'body',
         required: false,
-        description: "Optional text model the hosted agent thinks with. Roark's default when omitted",
+        description:
+          "Optional text model the hosted agent thinks with. The one recommended for the agent's industry when omitted",
         valueKind: 'object',
       },
       {
