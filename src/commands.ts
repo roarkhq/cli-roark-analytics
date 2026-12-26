@@ -391,6 +391,17 @@ export const COMMANDS: readonly CliCommand[] = [
         valueKind: 'boolean',
         repeatable: false,
       },
+      {
+        name: 'template',
+        path: ['template'],
+        location: 'body',
+        required: false,
+        description:
+          'Build from a template. HOME_ASSISTANT: a voice assistant for a device at home, such as a Raspberry Pi with a wake word. The agent runs a fixed starter prompt with no opening line, in industry OTHER, with the device tools get_time and get_weather as its own tools. It replaces `industry` and `industryDescription`, and its prompt is not written from `jobDescription` or `websiteUrl`.',
+        valueKind: 'string',
+        enumValues: ['HOME_ASSISTANT'],
+        repeatable: false,
+      },
     ],
     hasParams: true,
     paramsAllOptional: false,
@@ -407,59 +418,27 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/conversations',
     summary: 'Start a conversation with an agent',
     description:
-      'Starts a voice conversation (`modality: voice`) or chat (`modality: chat`) with this Roark-hosted agent and returns its id right away. `channel: web` is a conversation in a browser on your site. Call this endpoint from your server, never the browser: it needs your API key. Give the page only `web.clientToken`; the web SDK spends it to join from one of `allowedOrigins` before `web.clientTokenExpiresAt`. Read it back with `GET /v1/conversation/{conversationId}` straight away: `PENDING` until the browser joins, `IN_PROGRESS`, then `ENDED`. One nobody joins ends without ever starting and is never billed. Starting a voice conversation needs `call:create`, a chat `chat:create`, and the agent a published version that takes that kind.',
+      "Starts a voice conversation (`modality: voice`) or chat (`modality: chat`) with this Roark-hosted agent and returns its id right away. The response carries a single-use client token; whoever joins spends it, and it is not an API key. `channel: web` is a conversation in a browser on your site. Call this endpoint from your server, never the browser: it needs your API key. Give the page only `web.clientToken`; the web SDK spends it to join from one of `allowedOrigins` before `web.clientTokenExpiresAt`. `channel: device` is a voice conversation from hardware or a program with no browser, such as a Raspberry Pi. The token in `device.clientToken` is bound to no origin; the device spends it with `POST /v1/web/voice/sessions` before `device.clientTokenExpiresAt`. A device may send its `timezone` (or `utcOffsetMinutes`), and the agent is told the current time there. It may also send `context`, what it knows about where it is, and, when the agent's `deviceToolSource` is `DEVICE`, its own `tools`; both can be sent again at connect. Device conversations are off until they are turned on for your project. A project, and each API key, may have a few device conversations open at once and may start only so many a minute (`429`), and one is refused when the organization is out of credit or at its spend limit (`402`). Read it back with `GET /v1/conversation/{conversationId}` straight away: `PENDING` until the browser or device joins, `IN_PROGRESS`, then `ENDED`. One nobody joins ends without ever starting and is never billed. Starting one needs `conversation:start` (or `call:create` for a voice conversation, `chat:create` for a chat), and the agent a published version that takes that kind.",
     positionals: [
       {
         name: 'agent-id',
         paramKey: 'agentId',
       },
     ],
-    flags: [
-      {
-        name: 'modality',
-        path: ['modality'],
-        location: 'body',
-        required: true,
-        description: '`voice` or `chat`. The agent must have that modality turned on.',
-        valueKind: 'string',
-        enumValues: ['voice', 'chat', 'call'],
-        repeatable: false,
-      },
-      {
-        name: 'channel',
-        path: ['channel'],
-        location: 'body',
-        required: true,
-        description:
-          'How it is reached. `web`: in a browser on one of `allowedOrigins`, joined with the web SDK.',
-        valueKind: 'string',
-        enumValues: ['web'],
-        repeatable: false,
-      },
-      {
-        name: 'allowed-origins',
-        path: ['allowedOrigins'],
-        location: 'body',
-        required: true,
-        description:
-          'The origins your page may join from, exactly as the browser sends them: https only (http on localhost for development), no paths or wildcards.',
-        valueKind: 'array',
-        repeatable: true,
-      },
-      {
-        name: 'client-token-ttl-seconds',
-        path: ['clientTokenTtlSeconds'],
-        location: 'body',
-        required: false,
-        description: 'How long the browser has to join, in seconds. Default 120.',
-        valueKind: 'integer',
-        repeatable: false,
-      },
-    ],
+    flags: [],
     hasParams: true,
     paramsAllOptional: false,
-    bodyOpaque: false,
-    bodyVariants: [],
+    bodyOpaque: true,
+    bodyVariants: [
+      {
+        name: 'CreateAgentWebConversationInput',
+        required: ['modality', 'channel', 'allowedOrigins'],
+      },
+      {
+        name: 'CreateAgentDeviceConversationInput',
+        required: ['modality', 'channel'],
+      },
+    ],
     acceptsBody: true,
     requiresAuth: true,
   },
@@ -999,6 +978,15 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         valueKind: 'integer',
+        repeatable: false,
+      },
+      {
+        name: 'settings.device-tool-source',
+        path: ['settings', 'deviceToolSource'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['AGENT', 'DEVICE'],
         repeatable: false,
       },
       {
@@ -1595,9 +1583,20 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small, tested prompt change live; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed in config, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
+          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small prompt change live, tested first unless autopilotGoLive says otherwise; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed in config, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
         valueKind: 'string',
         enumValues: ['FIX_AND_GO_LIVE', 'PREPARE', 'OFF'],
+        repeatable: false,
+      },
+      {
+        name: 'autoimprove.autopilot-go-live',
+        path: ['autoimprove', 'autopilotGoLive'],
+        location: 'body',
+        required: false,
+        description:
+          'How a fix that Roarky starts by itself on the agent goes live, while autopilot is FIX_AND_GO_LIVE. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes; any other fix is tested and waits for someone to apply it. With any other autopilot the choice is kept and changes nothing. `goLive` is the same choice for the fixes a person starts. Null goes back to testing first. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
+        valueKind: 'string',
+        enumValues: ['TEST_THEN_DEPLOY', 'DEPLOY_THEN_TEST', 'DEPLOY_SKIP_TESTS'],
         repeatable: false,
       },
       {
@@ -1606,7 +1605,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own. It covers small prompt changes to an agent built on Roark and not managed in config; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
+          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes to an agent built on Roark and not managed in config; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
         valueKind: 'string',
         enumValues: ['TEST_THEN_DEPLOY', 'DEPLOY_THEN_TEST', 'DEPLOY_SKIP_TESTS'],
         repeatable: false,
@@ -3129,6 +3128,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         description:
           'Search text to filter calls by title, summary, transcript, notes or call id. A phone number in any common format, such as (608) 813-8733 or +16088138733, matches the customer phone number on the call instead of the transcript. A search that takes too long returns 400 with code search_timeout: narrow the search text or add filters and try again.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'interface-type',
+        path: ['interfaceType'],
+        location: 'query',
+        required: false,
+        description: 'Calls that came through any of these: PHONE, WEB or DEVICE, comma-separated',
         valueKind: 'string',
         repeatable: false,
       },
@@ -13809,7 +13817,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool',
     summary: 'Create a tool',
     description:
-      'Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, `mcp` for it to call a tool on an MCP server connected to the project, or `transfer` for it to put the caller through to a person: a fixed number or SIP address, or `LOOKUP` to ask your server where each call goes. Header values are returned on read, so keep secrets out of them.',
+      'Creates a tool and declares its first version. A tool only recorded from calls under the same name is adopted; one already declared returns 409. Give it a `runtime` for a hosted agent to call your endpoint, a `calendar` for it to book on a calendar connected to the project, `mcp` for it to call a tool on an MCP server connected to the project, `transfer` for it to put the caller through to a person: a fixed number or SIP address, or `LOOKUP` to ask your server where each call goes, or `device` for the device the conversation is on to run it. Header values are returned on read, so keep secrets out of them.',
     positionals: [],
     flags: [
       {
@@ -14015,6 +14023,40 @@ export const COMMANDS: readonly CliCommand[] = [
       {
         name: 'transfer.messages',
         path: ['transfer', 'messages'],
+        location: 'body',
+        required: false,
+        valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'device',
+        path: ['device'],
+        location: 'body',
+        required: false,
+        description:
+          'Makes this a device tool: the device the conversation is on runs it, with the inputs the agent fills in. It takes no runtime, no calendar, no MCP server and no transfer. Only a conversation started with channel device can use it. On update, omitting it makes the tool an ordinary one.',
+        valueKind: 'object',
+      },
+      {
+        name: 'device.timeout-ms',
+        path: ['device', 'timeoutMs'],
+        location: 'body',
+        required: false,
+        description: 'How long the agent waits for the device, 1000 to 30000 ms. Omit for 10 seconds.',
+        valueKind: 'integer',
+        repeatable: false,
+      },
+      {
+        name: 'device.changes-data',
+        path: ['device', 'changesData'],
+        location: 'body',
+        required: false,
+        valueKind: 'boolean',
+        repeatable: false,
+      },
+      {
+        name: 'device.messages',
+        path: ['device', 'messages'],
         location: 'body',
         required: false,
         valueKind: 'object',
@@ -14119,7 +14161,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool/{toolId}',
     summary: 'Update a tool',
     description:
-      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool and transfer. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp or transfer makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
+      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
     positionals: [
       {
         name: 'tool-id',
@@ -14330,6 +14372,40 @@ export const COMMANDS: readonly CliCommand[] = [
       {
         name: 'transfer.messages',
         path: ['transfer', 'messages'],
+        location: 'body',
+        required: false,
+        valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'device',
+        path: ['device'],
+        location: 'body',
+        required: false,
+        description:
+          'Makes this a device tool: the device the conversation is on runs it, with the inputs the agent fills in. It takes no runtime, no calendar, no MCP server and no transfer. Only a conversation started with channel device can use it. On update, omitting it makes the tool an ordinary one.',
+        valueKind: 'object',
+      },
+      {
+        name: 'device.timeout-ms',
+        path: ['device', 'timeoutMs'],
+        location: 'body',
+        required: false,
+        description: 'How long the agent waits for the device, 1000 to 30000 ms. Omit for 10 seconds.',
+        valueKind: 'integer',
+        repeatable: false,
+      },
+      {
+        name: 'device.changes-data',
+        path: ['device', 'changesData'],
+        location: 'body',
+        required: false,
+        valueKind: 'boolean',
+        repeatable: false,
+      },
+      {
+        name: 'device.messages',
+        path: ['device', 'messages'],
         location: 'body',
         required: false,
         valueKind: 'object',

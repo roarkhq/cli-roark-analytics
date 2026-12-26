@@ -64,6 +64,9 @@ The provider's model id, for example gpt\-4.1 Required.
 .TP
 \fB\-\-skip\-test\-setup\fR
 Leave the agent without generated tests. By default Roark sets them up once the agent is live. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. Setup needs the 'simulation:create' and 'metric:create' permissions and is left out for keys without them. Set it to true when you build agents in bulk. Optional.
+.TP
+\fB\-\-template\fR \fI<value>\fR
+Build from a template. HOME_ASSISTANT: a voice assistant for a device at home, such as a Raspberry Pi with a wake word. The agent runs a fixed starter prompt with no opening line, in industry OTHER, with the device tools get_time and get_weather as its own tools. It replaces `industry` and `industryDescription`, and its prompt is not written from `jobDescription` or `websiteUrl`. One of: HOME_ASSISTANT. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
