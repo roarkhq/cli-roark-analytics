@@ -55,7 +55,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 
 - `roark agent autoimprove-suite get <agent-id>` - Get an agent's Autoimprove suite
 - `roark agent build --name <value> --job-description <value> --tts.provider <value> --tts.voice-id <value> --stt.provider <value> --stt.model <value> --llm.provider <value> --llm.model <value>` - Build a Roark-hosted agent
-- `roark agent conversation create <agent-id> --modality <value> --channel <value> --allowed-origins <value>` - Start a conversation with an agent
+- `roark agent conversation create <agent-id> --data '{...}'` - Start a conversation with an agent
 - `roark agent create --name <value> --endpoint.direction <value>` - Create an agent
 - `roark agent draft create <agent-id>` - Start a draft
 - `roark agent draft delete <agent-id>` - Discard the draft

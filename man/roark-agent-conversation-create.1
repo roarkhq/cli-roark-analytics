@@ -6,26 +6,21 @@ roark\-agent\-conversation\-create \- Start a conversation with an agent
 .B roark agent conversation create
 \fIagent\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Starts a voice conversation (`modality: voice`) or chat (`modality: chat`) with this Roark\-hosted agent and returns its id right away. `channel: web` is a conversation in a browser on your site. Call this endpoint from your server, never the browser: it needs your API key. Give the page only `web.clientToken`; the web SDK spends it to join from one of `allowedOrigins` before `web.clientTokenExpiresAt`. Read it back with `GET /v1/conversation/{conversationId}` straight away: `PENDING` until the browser joins, `IN_PROGRESS`, then `ENDED`. One nobody joins ends without ever starting and is never billed. Starting a voice conversation needs `call:create`, a chat `chat:create`, and the agent a published version that takes that kind.
+Starts a voice conversation (`modality: voice`) or chat (`modality: chat`) with this Roark\-hosted agent and returns its id right away. The response carries a single\-use client token; whoever joins spends it, and it is not an API key. `channel: web` is a conversation in a browser on your site. Call this endpoint from your server, never the browser: it needs your API key. Give the page only `web.clientToken`; the web SDK spends it to join from one of `allowedOrigins` before `web.clientTokenExpiresAt`. `channel: device` is a voice conversation from hardware or a program with no browser, such as a Raspberry Pi. The token in `device.clientToken` is bound to no origin; the device spends it with `POST /v1/web/voice/sessions` before `device.clientTokenExpiresAt`. A device may send its `timezone` (or `utcOffsetMinutes`), and the agent is told the current time there. It may also send `context`, what it knows about where it is, and, when the agent's `deviceToolSource` is `DEVICE`, its own `tools`; both can be sent again at connect. Device conversations are off until they are turned on for your project. A project, and each API key, may have a few device conversations open at once and may start only so many a minute (`429`), and one is refused when the organization is out of credit or at its spend limit (`402`). Read it back with `GET /v1/conversation/{conversationId}` straight away: `PENDING` until the browser or device joins, `IN_PROGRESS`, then `ENDED`. One nobody joins ends without ever starting and is never billed. Starting one needs `conversation:start` (or `call:create` for a voice conversation, `chat:create` for a chat), and the agent a published version that takes that kind.
 .SH "API"
 POST /v1/agent/{agentId}/conversations
 .SH "ARGUMENTS"
 .TP
 \fIagent\-id\fR
 The agent\-id.
-.SH "OPTIONS"
+.SH "REQUEST BODY"
+This endpoint accepts one of several request shapes, so the body is supplied as JSON through \e\-\e\-data or on standard input rather than as individual flags.
 .TP
-\fB\-\-modality\fR \fI<value>\fR
-`voice` or `chat`. The agent must have that modality turned on. One of: voice, chat, call. Required.
+\fBCreateAgentWebConversationInput\fR
+Requires modality, channel, allowedOrigins.
 .TP
-\fB\-\-channel\fR \fI<value>\fR
-How it is reached. `web`: in a browser on one of `allowedOrigins`, joined with the web SDK. One of: web. Required.
-.TP
-\fB\-\-allowed\-origins\fR \fI<value>\fR
-The origins your page may join from, exactly as the browser sends them: https only (http on localhost for development), no paths or wildcards. Repeatable. Required.
-.TP
-\fB\-\-client\-token\-ttl\-seconds\fR \fI<value>\fR
-How long the browser has to join, in seconds. Default 120. Optional.
+\fBCreateAgentDeviceConversationInput\fR
+Requires modality, channel.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
@@ -67,7 +62,7 @@ Send the stored credential to a base URL set by a project .roark.json. Refused b
 .PP
 .RS 4
 .nf
-roark agent conversation create <agent\-id> \-\-modality <value> \-\-channel <value> \-\-allowed\-origins <value>
+roark agent conversation create <agent\-id> \-\-data '{ ... }'
 .fi
 .RE
 .SH "ENVIRONMENT"
