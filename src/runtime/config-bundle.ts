@@ -27,6 +27,8 @@ export class EmptyConfigDirectoryError extends UsageError {}
 export interface ConfigBundle {
   resources: Array<Record<string, unknown>>;
   prune?: boolean;
+  /** Save changes to agents Roark runs on their drafts instead of making them live. */
+  saveAsDraft?: boolean;
 }
 
 const FILE_PREFIX = 'file://';

@@ -4,8 +4,8 @@
  * The code-first counterpart to `config-bundle.ts` (which walks a YAML directory). Point the CLI
  * at a `roark.config.ts` and it evaluates the module with jiti — the same zero-build TS loader
  * tools like SST and Vitest use for their `*.config.ts` — and reads its default export: the
- * `{ resources, prune }` bundle a `defineConfig(...)` returns (or a bare array of resources, or a
- * function returning either). The result is the exact same bundle the YAML path produces, so it
+ * `{ resources, prune, saveAsDraft }` bundle a `defineConfig(...)` returns (or a bare array of
+ * resources, or a function returning either). The result is the exact same bundle the YAML path produces, so it
  * flows through the identical `config diff` / `config apply` without any new API surface.
  *
  * jiti resolves the config file's own imports (e.g. `@roarkanalytics/sdk/lib/config`) relative to
@@ -42,7 +42,8 @@ export const findDefaultConfigModule = (cwd: string): string | undefined => {
 /**
  * Evaluate a config module and normalize its export to a bundle. A `--no-prune` flag
  * (`options.prune === false`) overrides whatever the module set; otherwise the module's own
- * `prune` (from `defineConfig`) is kept.
+ * `prune` (from `defineConfig`) is kept. Its `saveAsDraft` is kept too: dropping it would put live
+ * what the file says to hold back.
  */
 export const loadConfigModule = async (
   file: string,
@@ -74,5 +75,9 @@ export const loadConfigModule = async (
 
   const typed = bundle as ConfigBundle;
   const prune = options.prune === false ? false : typed.prune;
-  return { resources: typed.resources, ...(prune === undefined ? {} : { prune }) };
+  return {
+    resources: typed.resources,
+    ...(prune === undefined ? {} : { prune }),
+    ...(typed.saveAsDraft === undefined ? {} : { saveAsDraft: typed.saveAsDraft }),
+  };
 };

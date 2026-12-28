@@ -2,8 +2,8 @@
  * `roark config diff [dir]` and `roark config apply [dir]` - config as code.
  *
  * These wrap the generated `config.diff` / `config.apply` SDK methods with the one client-side
- * step they need to be useful: building the `{ resources, prune }` bundle. Point either at a
- * directory of YAML (`*.yaml`, with `file://` references inlined) or at a TypeScript config file
+ * step they need to be useful: building the `{ resources, prune, saveAsDraft }` bundle. Point
+ * either at a directory of YAML (`*.yaml`, with `file://` references inlined) or at a TypeScript config file
  * (`roark.config.ts`, whose `defineConfig(...)` default export is evaluated with jiti); with no
  * argument it auto-detects `roark.config.ts` in the cwd. `--data`/stdin still take a pre-built
  * bundle for scripting.
@@ -28,13 +28,25 @@ import { changeCount, formatChanges } from '../config-changes';
 import { findDefaultConfigModule, isConfigModulePath, loadConfigModule } from '../config-module';
 
 /**
- * Resolve the bundle from a `path`, `--data`/stdin, or an auto-detected config file:
+ * The bundle to submit. `--save-as-draft` goes on whichever source the bundle came from; without
+ * the flag a bundle that sets `saveAsDraft` itself keeps it.
+ */
+const resolveBundle = async (
+  path: string | undefined,
+  options: Record<string, unknown>,
+): Promise<ConfigBundle> => {
+  const bundle = await loadBundle(path, options);
+  return options['saveAsDraft'] === true ? { ...bundle, saveAsDraft: true } : bundle;
+};
+
+/**
+ * Load the bundle from a `path`, `--data`/stdin, or an auto-detected config file:
  *  - a directory          → build it from YAML
  *  - a `.ts`/`.js` file   → evaluate it (the `defineConfig(...)` default export)
  *  - `--data`/piped stdin → a pre-built JSON bundle
  *  - nothing              → auto-detect `roark.config.ts` in the cwd (like `sst.config.ts`)
  */
-const resolveBundle = async (
+const loadBundle = async (
   path: string | undefined,
   options: Record<string, unknown>,
 ): Promise<ConfigBundle> => {
@@ -105,6 +117,10 @@ export const registerConfigAsCodeCommands = (
 
   withCommonOptions(config.command('diff [path]'))
     .description('Preview the changes a config directory, .ts config file, or bundle would make. No writes.')
+    .option(
+      '--save-as-draft',
+      'accepted so diff takes the same flags as apply; the preview is the same with or without it',
+    )
     .addHelpText(
       'after',
       [
@@ -130,6 +146,11 @@ export const registerConfigAsCodeCommands = (
     .description(
       'Reconcile the project to a config directory, .ts config file, or bundle. Previews and confirms first.',
     )
+    .option(
+      '--save-as-draft',
+      'save changes to agents Roark runs on their drafts instead of making them live; everything else, ' +
+        'deletions included, still applies at once. An agent needs a live version first',
+    )
     .option('-y, --yes', 'skip the confirmation prompt')
     .option('--no-input', 'never prompt; fail instead')
     .addHelpText(
@@ -139,6 +160,7 @@ export const registerConfigAsCodeCommands = (
         'Examples:',
         `  ${binaryName} config apply ./roark`,
         `  ${binaryName} config apply roark.config.ts`,
+        `  ${binaryName} config apply ./roark --save-as-draft   # review and publish the agents in Roark`,
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
@@ -157,7 +179,11 @@ export const registerConfigAsCodeCommands = (
         return;
       }
       if (!json) write(formatChanges(preview.data as never), process.stderr);
-      await confirm(`Apply ${pending} change(s)?`, {
+      const drafts =
+        bundle.saveAsDraft === true ?
+          'Changes to agents Roark runs are saved on their drafts, not made live. '
+        : '';
+      await confirm(`${drafts}Apply ${pending} change(s)?`, {
         assumeYes: options['yes'] === true,
         noInput: options['input'] === false,
       });
