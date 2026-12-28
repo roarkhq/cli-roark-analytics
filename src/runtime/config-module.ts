@@ -3,8 +3,8 @@
  *
  * The code-first counterpart to `config-bundle.ts` (which walks a YAML directory). Point the CLI
  * at a `roark.config.ts` and it evaluates the module with jiti — the same zero-build TS loader
- * tools like SST and Vitest use for their `*.config.ts` — and reads its default export: the `{
- * resources, prune, saveAsDraft }` bundle a `defineConfig(...)` returns (or a bare array of
+ * tools like SST and Vitest use for their `*.config.ts` — and reads its default export: the
+ * `{ resources, prune, saveAsDraft }` bundle a `defineConfig(...)` returns (or a bare array of
  * resources, or a function returning either). The result is the exact same bundle the YAML path
  * produces, so it flows through the identical `config diff` / `config apply` without any new API
  * surface.
