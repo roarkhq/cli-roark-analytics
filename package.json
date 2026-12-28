@@ -31,7 +31,7 @@
     "fix": "eslint --fix . && prettier --write ."
   },
   "dependencies": {
-    "@roarkanalytics/sdk": "^11.45.0",
+    "@roarkanalytics/sdk": "^12.0.0",
     "commander": "^14.0.3",
     "jiti": "^2.4.2",
     "yaml": "^2.9.0"
@@ -51,9 +51,9 @@
   "man": [
     "./man/roark.1",
     "./man/roark-agent-autoimprove-suite-get.1",
-    "./man/roark-agent-build.1",
     "./man/roark-agent-conversation-create.1",
     "./man/roark-agent-create.1",
+    "./man/roark-agent-delete.1",
     "./man/roark-agent-draft-create.1",
     "./man/roark-agent-draft-delete.1",
     "./man/roark-agent-draft-get.1",
@@ -66,6 +66,7 @@
     "./man/roark-agent-endpoint-update.1",
     "./man/roark-agent-get.1",
     "./man/roark-agent-list.1",
+    "./man/roark-agent-option-list.1",
     "./man/roark-agent-prompt-list.1",
     "./man/roark-agent-prompt-update.1",
     "./man/roark-agent-prompt-version-list.1",
