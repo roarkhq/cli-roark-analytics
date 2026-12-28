@@ -3,7 +3,7 @@ import { closeSync, mkdtempSync, openSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { buildArgs, coerceFlag, optionKey, setPath, stdinIsPiped } from './input';
+import { buildArgs, coerceFlag, flagsReadingStdin, optionKey, setPath, stdinIsPiped } from './input';
 import { UsageError } from './errors';
 import { COMMANDS } from '../commands';
 import type { CliCommand, CliFlag } from './types';
@@ -92,6 +92,21 @@ describe('coerceFlag', () => {
     const tags = flag({ name: 'tag', path: ['tag'], valueKind: 'array' });
     expect(coerceFlag('a,b', tags)).toEqual(['a', 'b']);
     expect(coerceFlag('["a","b"]', tags)).toEqual(['a', 'b']);
+  });
+
+  it('keeps every value of a repeated list, each in whichever form it was given', () => {
+    const tags = flag({ name: 'tag', path: ['tag'], valueKind: 'array' });
+    expect(coerceFlag(['a', 'b'], tags)).toEqual(['a', 'b']);
+    expect(coerceFlag(['a,b', '["c",{"id":"d"}]', 'e'], tags)).toEqual(['a', 'b', 'c', { id: 'd' }, 'e']);
+    expect(coerceFlag(['[]'], tags)).toEqual([]);
+  });
+
+  it('never splits a plain value, which may be a sentence', () => {
+    const messages = flag({ name: 'message', path: ['message'], valueKind: 'array', repeatable: true });
+    expect(coerceFlag(['Hello, still there?', '[laughs] Bye.'], messages)).toEqual([
+      'Hello, still there?',
+      '[laughs] Bye.',
+    ]);
   });
 
   it('rejects a value outside the enum before any request is made', () => {
@@ -224,6 +239,21 @@ describe('buildArgs', () => {
     expect(buildArgs({ command: definition, positionals: [], options: { 'persona.name': 'Ada' } })).toEqual([
       { persona: { name: 'Ada' } },
     ]);
+  });
+});
+
+describe('flagsReadingStdin', () => {
+  const update = COMMANDS.find((entry) => entry.commandPath.join(' ') === 'agent update')!;
+
+  it('names the one flag that asked for it', () => {
+    expect(flagsReadingStdin(update, { prompt: '@-', greeting: '@hello.txt' })).toEqual(['--prompt']);
+    expect(flagsReadingStdin(update, { data: '@-' })).toEqual(['--data']);
+    expect(flagsReadingStdin(update, { prompt: 'Be brief.', name: '@-' })).toEqual([]);
+  });
+
+  it('refuses two, since the second would be handed nothing', () => {
+    expect(() => flagsReadingStdin(update, { prompt: '@-', data: '@-' })).toThrow(/--data and --prompt/);
+    expect(() => flagsReadingStdin(update, { prompt: '@-', greeting: '@-' })).toThrow(UsageError);
   });
 });
 

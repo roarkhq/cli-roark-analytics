@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { assertBaseUrlIsTrusted, createProgram, deletionTarget, resolveOutput, run } from './program';
 import { resolveConfig, type CliConfig } from './config';
 import { EXIT, UsageError } from './errors';
+import { coerceFlag, optionKey } from './input';
 import { COMMANDS } from '../commands';
 import type { CliCommand } from './types';
 import { version } from '../version';
@@ -396,6 +397,142 @@ describe('run: dotted flags', () => {
       name: 'Mine',
       endpoint: { value: '+14155550123', direction: 'INCOMING' },
     });
+  });
+});
+
+describe('run: list flags', () => {
+  beforeEach(() => writeUser({ bearerToken: 'stored-token', baseURL: 'https://api.example' }));
+
+  const update = async (...argv: string[]): Promise<unknown> => {
+    const status = await run({ ...OPTIONS, commands: COMMANDS }, [
+      ...['node', 'roark', 'agent', 'update', 'agent-123'],
+      ...argv,
+    ]);
+    expect(status).toBe(EXIT.ok);
+    return requests.at(-1)!.json();
+  };
+
+  it.each(['tools', 'add-tools', 'remove-tools', 'add-knowledge-bases'])(
+    'send every value of a repeated --%s',
+    async (name) => {
+      const body = await update(`--${name}`, 'one', `--${name}`, 'two');
+      expect(Object.values(body as object)).toEqual([['one', 'two']]);
+    },
+  );
+
+  it('still take a comma list and JSON, alone or next to another value', async () => {
+    expect(await update('--add-tools', 'one,two')).toEqual({ addTools: ['one', 'two'] });
+    expect(await update('--add-tools', 'one,two', '--add-tools', '[{"toolDefinitionId":"three"}]')).toEqual({
+      addTools: ['one', 'two', { toolDefinitionId: 'three' }],
+    });
+    expect(await update('--tools', '[]')).toEqual({ tools: [] });
+  });
+
+  it('keep every value on every generated command', () => {
+    const program = createProgram({ ...OPTIONS, commands: COMMANDS });
+    let checked = 0;
+    for (const definition of COMMANDS) {
+      // `config diff` and `config apply` are hand-written and have no list flags.
+      if (definition.commandPath[0] === 'config') continue;
+      const leaf = definition.commandPath.reduce(
+        (parent, name) => parent.commands.find((child) => child.name() === name)!,
+        program,
+      );
+      for (const flag of definition.flags.filter(({ valueKind }) => valueKind === 'array')) {
+        const given = flag.enumValues ? [flag.enumValues[0]!, flag.enumValues.at(-1)!] : ['one', 'two'];
+        leaf.parseOptions(given.flatMap((value) => [`--${flag.name}`, value]));
+        const raw = leaf.opts()[optionKey(flag.name)] as string[];
+        expect([definition.commandPath, flag.name, coerceFlag(raw, flag)]).toEqual([
+          definition.commandPath,
+          flag.name,
+          given,
+        ]);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+});
+
+describe('run: text from a file', () => {
+  beforeEach(() => writeUser({ bearerToken: 'stored-token', baseURL: 'https://api.example' }));
+
+  const generated = (...argv: string[]): Promise<number> =>
+    run({ ...OPTIONS, commands: COMMANDS }, ['node', 'roark', 'agent', ...argv]);
+
+  const file = (contents: string): string => {
+    const path = join(root, 'text.md');
+    writeFileSync(path, contents);
+    return `@${path}`;
+  };
+
+  it('sends what the file says, without the line breaks at its end', async () => {
+    expect(await generated('update', 'agent-123', '--prompt', file('Be brief.\n\nSay "hi".\n\n'))).toBe(
+      EXIT.ok,
+    );
+    expect(await requests[0]!.json()).toEqual({ prompt: 'Be brief.\n\nSay "hi".' });
+  });
+
+  it('does so for every setting that holds the words of an agent', async () => {
+    const text = file('Hello.\n');
+    await generated('create', '--name', 'Desk', '--greeting', text, '--job-description', text);
+    await generated(
+      ...['update', 'agent-123', '--greeting', text],
+      ...['--settings.first-message', text, '--settings.end-call-goodbye-message', text],
+    );
+    await generated(
+      'draft',
+      'update',
+      'agent-123',
+      '--expected-revision',
+      '1',
+      '--settings.first-message',
+      text,
+    );
+    expect(await Promise.all(requests.map((request) => request.json()))).toEqual([
+      { name: 'Desk', greeting: 'Hello.', jobDescription: 'Hello.' },
+      { greeting: 'Hello.', settings: { firstMessage: 'Hello.', endCallGoodbyeMessage: 'Hello.' } },
+      { expectedRevision: 1, settings: { firstMessage: 'Hello.' } },
+    ]);
+  });
+
+  it('sends nothing when the file cannot be read, and says how to send the text itself', async () => {
+    for (const value of ['@missing.md', `@${root}`, '@', '@home is where I work']) {
+      expect(await generated('update', 'agent-123', '--prompt', value)).toBe(EXIT.usage);
+    }
+    expect(requests).toHaveLength(0);
+    expect(stderr()).toContain("--prompt could not read the file 'missing.md'");
+    expect(stderr()).toContain('to send text that starts with @, use --data');
+  });
+
+  it('sends nothing when the file is blank', async () => {
+    expect(await generated('update', 'agent-123', '--prompt', file(' \n\n'))).toBe(EXIT.usage);
+    expect(stderr()).toContain('--prompt got no text from the file');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('keeps a text that starts with @ possible, through --data', async () => {
+    await generated('update', 'agent-123', '--data', '{"prompt":"@home is where I work"}');
+    expect(await requests[0]!.json()).toEqual({ prompt: '@home is where I work' });
+  });
+
+  it('leaves the other text flags as typed', async () => {
+    await generated('update', 'agent-123', '--name', '@home', '--description', '@desk');
+    expect(await requests[0]!.json()).toEqual({ name: '@home', description: '@desk' });
+  });
+
+  it('is in the help of the flags that take it, and of no other', () => {
+    const help = createProgram({ ...OPTIONS, commands: COMMANDS })
+      .commands.find((child) => child.name() === 'agent')!
+      .commands.find((child) => child.name() === 'update')!
+      .options.filter((option) => option.description.includes('@file reads it'))
+      .map((option) => option.long);
+    expect(help).toEqual([
+      '--prompt',
+      '--greeting',
+      '--settings.first-message',
+      '--settings.end-call-goodbye-message',
+    ]);
   });
 });
 
