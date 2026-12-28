@@ -124,6 +124,11 @@ describe('config apply --save-as-draft', () => {
     expect(requests.at(-1)?.body['saveAsDraft']).toBe(true);
   });
 
+  it('leaves a pre-built bundle that asks for drafts itself as it is', async () => {
+    await cli('apply', '--data', '{"resources":[],"saveAsDraft":true}', '--yes');
+    expect(requests.at(-1)?.body).toEqual({ resources: [], saveAsDraft: true });
+  });
+
   it('sends nothing about drafts when nobody asked', async () => {
     await cli('apply', yamlDirectory(), '--yes');
     expect(requests).toHaveLength(2);

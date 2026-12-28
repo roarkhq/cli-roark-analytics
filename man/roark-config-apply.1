@@ -29,7 +29,7 @@ Pre-built bundle as JSON, or @file (@\- for stdin); an alternative to a director
 Do not delete config-managed resources that are absent from the bundle.
 .TP
 \fB\-\-save\-as\-draft\fR
-Save changes to agents Roark runs on their drafts instead of making them live. Conversations keep running the live version until someone publishes the draft in Roark, or until the next apply without this flag. Everything else in the bundle, deletions included, still applies at once, except that a removed tool or knowledge base stays while an agent uses it. An agent needs a live version first: one that has none fails, and nothing is created for it.
+Save changes to agents Roark runs on their drafts instead of making them live. Conversations keep running the live version until someone publishes the draft in Roark, or until the next apply without this flag. Everything else in the bundle, deletions included, still applies at once, except that a removed tool or knowledge base stays while an agent uses it. An agent needs a live version first: one that has none fails, and nothing is created for it. A bundle or TypeScript config can set \fBsaveAsDraft\fR itself; the flag only turns it on.
 .TP
 \fB\-y\fR, \fB\-\-yes\fR
 Skip the confirmation prompt.

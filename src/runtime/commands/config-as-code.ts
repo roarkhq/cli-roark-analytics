@@ -3,10 +3,10 @@
  *
  * These wrap the generated `config.diff` / `config.apply` SDK methods with the one client-side
  * step they need to be useful: building the `{ resources, prune, saveAsDraft }` bundle. Point
- * either at a directory of YAML (`*.yaml`, with `file://` references inlined) or at a TypeScript config file
- * (`roark.config.ts`, whose `defineConfig(...)` default export is evaluated with jiti); with no
- * argument it auto-detects `roark.config.ts` in the cwd. `--data`/stdin still take a pre-built
- * bundle for scripting.
+ * either at a directory of YAML (`*.yaml`, with `file://` references inlined) or at a TypeScript
+ * config file (`roark.config.ts`, whose `defineConfig(...)` default export is evaluated with
+ * jiti); with no argument it auto-detects `roark.config.ts` in the cwd. `--data`/stdin still take
+ * a pre-built bundle for scripting.
  *
  * `apply` previews the diff and asks to confirm before writing (config-managed resources absent
  * from the bundle are deleted unless `--no-prune`), so a destructive apply is never a surprise.
