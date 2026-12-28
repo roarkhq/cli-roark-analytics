@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.131.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.130.0...v0.131.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** "roark agent build" is removed; use "roark agent create" with provider roark. "roark agent conversation create" takes its input as --data JSON or on stdin instead of --modality, --channel, --allowed-origins and --client-token-ttl-seconds.
+
+### Features
+
+* **cli:** cli update ([#330](https://github.com/roarkhq/cli-roark-analytics/issues/330)) ([0100696](https://github.com/roarkhq/cli-roark-analytics/commit/0100696adb1f1d12cb4114b5465a17dbd34bfde1))
+
 ## [0.130.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.129.0...v0.130.0) (2026-12-25)
 
 
