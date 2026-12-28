@@ -54,9 +54,9 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 ## Commands
 
 - `roark agent autoimprove-suite get <agent-id>` - Get an agent's Autoimprove suite
-- `roark agent build --name <value> --job-description <value> --tts.provider <value> --tts.voice-id <value> --stt.provider <value> --stt.model <value> --llm.provider <value> --llm.model <value>` - Build a Roark-hosted agent
-- `roark agent conversation create <agent-id> --modality <value> --channel <value> --allowed-origins <value>` - Start a conversation with an agent
-- `roark agent create --name <value> --endpoint.direction <value>` - Create an agent
+- `roark agent conversation create <agent-id> --data '{...}'` - Start a conversation with an agent
+- `roark agent create --name <value> --endpoint.direction <value> --tts.provider <value> --tts.voice-id <value> --stt.provider <value> --stt.model <value> --llm.provider <value> --llm.model <value>` - Create an agent
+- `roark agent delete <agent-id>` - Delete an agent
 - `roark agent draft create <agent-id>` - Start a draft
 - `roark agent draft delete <agent-id>` - Discard the draft
 - `roark agent draft get <agent-id>` - Get an agent's draft
@@ -69,6 +69,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark agent endpoint update <endpoint-id>` - Update an agent endpoint
 - `roark agent get <agent-id>` - Get an agent
 - `roark agent list` - List agents
+- `roark agent option list` - List agent options
 - `roark agent prompt list <agent-id>` - List an agent's prompts
 - `roark agent prompt update <agent-id> --prompt <value>` - Set an agent's prompt
 - `roark agent prompt version list <agent-id> <prompt-id>` - List a prompt's versions
