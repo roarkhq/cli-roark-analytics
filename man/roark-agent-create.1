@@ -140,6 +140,9 @@ Optional.
 \fB\-\-settings.vad\-max\-silence\-secs\fR \fI<value>\fR
 Optional.
 .TP
+\fB\-\-settings.turn\-taking\fR \fI<value>\fR
+What voice models that decide themselves when the caller has finished are set to, one entry per family of models. The entry of the model the agent runs on applies; the others are kept in case it switches back. A setting left out uses the default of the model. Replaces every entry; null clears them all. Optional.
+.TP
 \fB\-\-settings.call\-max\-duration\-seconds\fR \fI<value>\fR
 Optional.
 .TP
