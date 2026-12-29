@@ -3569,7 +3569,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/call/{callId}/cost',
     summary: 'Get call cost',
     description:
-      "The billable spend attributed to one call, split by cost type, with every cost line behind it. Simulated calls include the costs their simulation incurred before the call connected. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated by an issue on Roark's side is not charged: its total is 0 and it has no lines. Requires an API key with the `billing:read` permission.",
+      "The billable spend attributed to one call, split by cost type, with every cost line behind it. Simulated calls include the costs their simulation incurred before the call connected. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated because nobody spoke on it, or by an issue on Roark's side, is not charged: its total is 0 and it has no lines. Requires an API key with the `billing:read` permission.",
     positionals: [
       {
         name: 'call-id',
@@ -13182,7 +13182,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/plan/job/{jobId}/cost',
     summary: "Get a simulation run's cost",
     description:
-      "The billable spend for one simulation run (run plan job), split by cost type, with the spend of each simulated call in it. Safe to call while the run is in progress: totals reflect the costs recorded so far. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated by an issue on Roark's side is not charged: it adds nothing to the totals and is not listed. Requires an API key with the `billing:read` permission.",
+      "The billable spend for one simulation run (run plan job), split by cost type, with the spend of each simulated call in it. Safe to call while the run is in progress: totals reflect the costs recorded so far. Amounts are billable spend only, in exact micro-dollars (`*UsdMicros`) and dollars (`*Usd`, for display). A simulated call invalidated because nobody spoke on it, or by an issue on Roark's side, is not charged: it adds nothing to the totals and is not listed. Requires an API key with the `billing:read` permission.",
     positionals: [
       {
         name: 'job-id',
@@ -13634,7 +13634,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'How many more times to run a test case when an attempt is invalidated (0-3). 0 turns retries off. An attempt is invalidated when it cannot be scored: your agent never responded, a strict flow went off script at a step that invalidates the call, the call ended before a stage its flow requires, or an issue on Roark’s side affected it. Failed checks are never retried. Each retry is a separate attempt, so a plan retrying N times can place up to N + 1 calls per test case. A retry is billed like any other attempt, except that calls invalidated by an issue on Roark’s side are never charged. A retry after your agent never responded waits `noResponseRetryBackoffSeconds`; any other retry starts straight away. Every invalidated attempt stays on the run with its own call, and the run settles once each test case has a final attempt. A flow sequence step is retried only when your agent never responded: the sequence decides a step as soon as its call ends.',
+          'How many more times to run a test case when an attempt is invalidated (0-3). 0 turns retries off. An attempt is invalidated when it cannot be scored: your agent never responded, a strict flow went off script at a step that invalidates the call, the call ended before a stage its flow requires, or an issue on Roark’s side affected it. Failed checks are never retried. Each retry is a separate attempt, so a plan retrying N times can place up to N + 1 calls per test case. A retry is billed like any other attempt, except that calls invalidated because nobody spoke, or by an issue on Roark’s side, are never charged. A retry after your agent never responded waits `noResponseRetryBackoffSeconds`; any other retry starts straight away. Every invalidated attempt stays on the run with its own call, and the run settles once each test case has a final attempt. A flow sequence step is retried only when your agent never responded: the sequence decides a step as soon as its call ends.',
         valueKind: 'integer',
         repeatable: false,
       },
