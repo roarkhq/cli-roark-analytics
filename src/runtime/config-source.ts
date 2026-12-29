@@ -213,14 +213,14 @@ const readActions = async (
   };
 };
 
+const isOutside = (path: string): boolean => isAbsolute(path) || path.split(sep)[0] === '..';
+
 /** A path from the top of the repository, or undefined for a file outside it. */
 const pathInRepository = async (top: string, file: string): Promise<string | undefined> => {
   const real = await realpath(file).catch(() => undefined);
   if (real === undefined) return undefined;
   const path = relative(top, real);
-  return path === '' || isAbsolute(path) || path.split(sep)[0] === '..' ?
-      undefined
-    : path.split(sep).join('/');
+  return path === '' || isOutside(path) ? undefined : path.split(sep).join('/');
 };
 
 const agentInRepository = async (
@@ -265,14 +265,16 @@ const readSource = async (
 ): Promise<ConfigSource | undefined> => {
   const folder = (await stat(readFrom)).isDirectory() ? readFrom : dirname(readFrom);
   const gitTop = await git(folder, ['rev-parse', '--show-toplevel']);
+  const top = gitTop || env['GITHUB_WORKSPACE'];
+  const topPath = top ? await realpath(top) : undefined;
+  // Without git only the workspace of a run is known to hold its repository.
+  if (!gitTop && (!topPath || isOutside(relative(topPath, await realpath(folder))))) return undefined;
   const checkout = gitTop ? await readGit(gitTop) : undefined;
   const found = (await readActions(env, checkout)) ?? checkout;
   if (!found) return undefined;
 
   const { commitSha, ...rest } = found;
   const committed = !gitTop || commitSha === undefined || (await isCommitted(gitTop, folder, readFrom));
-  const top = gitTop || env['GITHUB_WORKSPACE'];
-  const topPath = top ? await realpath(top) : undefined;
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),

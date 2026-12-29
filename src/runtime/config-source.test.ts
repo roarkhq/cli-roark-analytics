@@ -399,6 +399,12 @@ describe('configSourceOf, in GitHub Actions', () => {
     });
   });
 
+  it('says nothing of a config that is outside the workspace of the run', async () => {
+    const outside = scratch();
+    writeFiles(outside, { 'roark/agents/lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
+    expect(await sourceOf(outside, run(repository()))).toBeUndefined();
+  });
+
   it('finds the files from the workspace when git does not answer', async () => {
     const root = scratch();
     writeFiles(root, { 'roark/agents/lobby.yaml': LOBBY, 'roark/prompts/lobby.md': 'Be brief.\n' });
