@@ -10,7 +10,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { realpath, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, relative, sep } from 'node:path';
 
 import { UsageError } from './errors';
@@ -148,16 +148,62 @@ const readGit = async (top: string): Promise<Checkout> => {
   };
 };
 
-/** What the variables of a GitHub Actions run say, or undefined outside one. */
-const readActions = (env: NodeJS.ProcessEnv): Checkout | undefined => {
+/** The branch a pull request comes from: its last commit, and whether it is in the repository of the run. */
+interface PullRequestHead {
+  sha?: string | undefined;
+  isFork: boolean;
+}
+
+/** From the event a run was started with, as no variable names the commit. */
+const pullRequestHeadOf = async (env: NodeJS.ProcessEnv): Promise<PullRequestHead> => {
+  const path = env['GITHUB_EVENT_PATH'];
+  const text = path ? await readFile(path, 'utf8').catch(() => undefined) : undefined;
+  if (!text) return { isFork: false };
+  try {
+    const event = JSON.parse(text) as {
+      pull_request?: { head?: { sha?: string; repo?: { full_name?: string } | null } };
+    };
+    const head = event.pull_request?.head;
+    const from = head?.repo?.full_name;
+    return {
+      sha: head?.sha,
+      isFork: from !== undefined && from.toLowerCase() !== env['GITHUB_REPOSITORY']?.toLowerCase(),
+    };
+  } catch {
+    return { isFork: false };
+  }
+};
+
+/**
+ * What a GitHub Actions run says of the folder it checked out. Undefined outside a run, and when the run
+ * checked out another repository or another commit than its own: its variables say nothing of those.
+ */
+const readActions = async (
+  env: NodeJS.ProcessEnv,
+  checkout: Checkout | undefined,
+): Promise<Checkout | undefined> => {
   const repository = env['GITHUB_REPOSITORY'];
   if (env['GITHUB_ACTIONS'] !== 'true' || !repository || !REPOSITORY.test(repository)) return undefined;
+  if (checkout?.repository && checkout.repository.toLowerCase() !== repository.toLowerCase())
+    return undefined;
+
+  const headRef = env['GITHUB_HEAD_REF'];
+  const head: PullRequestHead = headRef ? await pullRequestHeadOf(env) : { isFork: false };
+  const isAtHead = head.sha !== undefined && checkout?.commitSha === head.sha;
+  const isAtRun = checkout?.commitSha === undefined || checkout.commitSha === env['GITHUB_SHA'];
+  if (!isAtHead && !isAtRun) return undefined;
+
+  // `pull_request_target` runs on the branch the pull request goes into. Any other run for a pull request is on a
+  // merge GitHub made for it, which is on no branch.
+  const isAtMerge = Boolean(headRef) && !isAtHead && env['GITHUB_EVENT_NAME'] !== 'pull_request_target';
+  const runBranch = env['GITHUB_REF_TYPE'] === 'branch' ? env['GITHUB_REF_NAME'] : undefined;
+  const pullRequestBranch = head.isFork ? undefined : headRef;
+  const branch = isAtHead || isAtMerge ? pullRequestBranch : runBranch;
+  const commitSha =
+    isAtHead ? head.sha
+    : isAtMerge ? undefined
+    : env['GITHUB_SHA'];
   const { repositoryHost } = remoteOf(`${env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${repository}`);
-  const pullRequestBranch = env['GITHUB_HEAD_REF'];
-  const branch =
-    pullRequestBranch || (env['GITHUB_REF_TYPE'] === 'branch' ? env['GITHUB_REF_NAME'] : undefined);
-  // On a pull request GITHUB_SHA is a merge GitHub made for the run, which is on no branch.
-  const commitSha = pullRequestBranch ? undefined : env['GITHUB_SHA'];
   return {
     ...(repositoryHost ? { repositoryHost } : {}),
     repository,
@@ -167,17 +213,11 @@ const readActions = (env: NodeJS.ProcessEnv): Checkout | undefined => {
   };
 };
 
-/** A run can check out another repository or another commit than the one it runs for. */
-const isRunsOwnCheckout = (run: Checkout, checkout: Checkout, env: NodeJS.ProcessEnv): boolean =>
-  (checkout.repository === undefined ||
-    checkout.repository.toLowerCase() === run.repository?.toLowerCase()) &&
-  (checkout.commitSha === undefined ||
-    checkout.commitSha === env['GITHUB_SHA'] ||
-    Boolean(env['GITHUB_HEAD_REF']));
-
 /** A path from the top of the repository, or undefined for a file outside it. */
 const pathInRepository = async (top: string, file: string): Promise<string | undefined> => {
-  const path = relative(top, await realpath(file));
+  const real = await realpath(file).catch(() => undefined);
+  if (real === undefined) return undefined;
+  const path = relative(top, real);
   return path === '' || isAbsolute(path) || path.split(sep)[0] === '..' ?
       undefined
     : path.split(sep).join('/');
@@ -206,15 +246,15 @@ const agentInRepository = async (
 
 /**
  * Whether the commit holds the config as it is applied. Text that is not committed is in no commit, so
- * naming one would point at something else. A TypeScript config can import any file beside it, so there
- * every changed file counts, but not one git has never seen, such as what a build left behind.
+ * naming one would point at something else. A TypeScript config can import any file of the repository, so
+ * there every changed file counts, but not one git has never seen, such as what a build left behind.
  */
-const isCommitted = async (folder: string, readFrom: string): Promise<boolean> => {
-  const status = (...args: string[]) => git(folder, ['status', '--porcelain', ...args]);
+const isCommitted = async (top: string, folder: string, readFrom: string): Promise<boolean> => {
+  const status = (cwd: string, ...args: string[]) => git(cwd, ['status', '--porcelain', ...args]);
   const changes =
     folder === readFrom ?
-      [await status('--', '.')]
-    : await Promise.all([status('--untracked-files=no', '--', '.'), status('--', basename(readFrom))]);
+      [await status(folder, '--', '.')]
+    : await Promise.all([status(top, '--untracked-files=no'), status(folder, '--', basename(readFrom))]);
   return changes.every((change) => change === '');
 };
 
@@ -226,12 +266,11 @@ const readSource = async (
   const folder = (await stat(readFrom)).isDirectory() ? readFrom : dirname(readFrom);
   const gitTop = await git(folder, ['rev-parse', '--show-toplevel']);
   const checkout = gitTop ? await readGit(gitTop) : undefined;
-  const run = readActions(env);
-  const found = run && (!checkout || isRunsOwnCheckout(run, checkout, env)) ? run : checkout;
+  const found = (await readActions(env, checkout)) ?? checkout;
   if (!found) return undefined;
 
   const { commitSha, ...rest } = found;
-  const committed = !gitTop || commitSha === undefined || (await isCommitted(folder, readFrom));
+  const committed = !gitTop || commitSha === undefined || (await isCommitted(gitTop, folder, readFrom));
   const top = gitTop || env['GITHUB_WORKSPACE'];
   const topPath = top ? await realpath(top) : undefined;
   return {
@@ -241,6 +280,13 @@ const readSource = async (
       { agents: await Promise.all(agents.map((agent) => agentInRepository(topPath, agent))) }
     : {}),
   };
+};
+
+/** A source with the repository a person named. A host read with another name may not be where that one is. */
+export const inRepository = (source: ConfigSource | undefined, repository: string): ConfigSource => {
+  const { repositoryHost, ...rest } = source ?? {};
+  const isSame = source?.repository?.toLowerCase() === repository.toLowerCase();
+  return { ...(isSame && repositoryHost ? { repositoryHost } : {}), ...rest, repository };
 };
 
 /** Where an apply of the config at `readFrom` runs. Undefined when neither GitHub Actions nor git says. */
@@ -258,5 +304,5 @@ export const configSourceOf = async ({
   env?: NodeJS.ProcessEnv;
 }): Promise<ConfigSource | undefined> => {
   const source = await readSource(readFrom, agents, env).catch(() => undefined);
-  return repository === undefined ? source : { ...source, repository };
+  return repository === undefined ? source : inRepository(source, repository);
 };

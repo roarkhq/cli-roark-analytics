@@ -26,7 +26,7 @@ import { render, write, type OutputFormat } from '../output';
 import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { changeCount, formatChanges } from '../config-changes';
 import { findDefaultConfigModule, isConfigModulePath, readConfigModule } from '../config-module';
-import { configSourceOf, readRepositoryOption } from '../config-source';
+import { configSourceOf, inRepository, readRepositoryOption } from '../config-source';
 
 /** A config as loaded, with the folder or file it was read from. A pre-built bundle was read from none. */
 type ResolvedConfig = LoadedConfig & { readFrom?: string };
@@ -54,7 +54,7 @@ const withSource = async (
   repository: string | undefined,
 ): Promise<ConfigBundle> => {
   if (readFrom === undefined) {
-    return repository === undefined ? bundle : { ...bundle, source: { ...bundle.source, repository } };
+    return repository === undefined ? bundle : { ...bundle, source: inRepository(bundle.source, repository) };
   }
   const source = await configSourceOf({ readFrom, agents, repository });
   return source ? { ...bundle, source } : bundle;

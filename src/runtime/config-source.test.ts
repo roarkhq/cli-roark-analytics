@@ -129,6 +129,13 @@ describe('configSourceOf, by hand', () => {
     expect(source).toMatchObject({ repository: 'acme/voice-agents', branch: 'main' });
   });
 
+  it('names no commit while a prompt file it loads is new to git', async () => {
+    const root = repository();
+    git(root, 'rm', '--quiet', '--cached', 'roark/prompts/lobby.md');
+    git(root, 'commit', '--quiet', '--message', 'without the prompt');
+    expect(await sourceOf(root)).not.toHaveProperty('commitSha');
+  });
+
   it('names the commit while only something else in the repository changed', async () => {
     const root = repository();
     writeFiles(root, { 'README.md': 'Agents.\n' });
@@ -220,11 +227,22 @@ describe('configSourceOf, by hand', () => {
     expect(await configSourceOf({ readFrom: join(root, 'gone'), agents: [], env: {} })).toBeUndefined();
   });
 
-  it('takes the repository a person names over the one git has', async () => {
-    expect(await sourceOf(repository(), {}, 'acme/agents')).toMatchObject({
+  it('takes the repository a person names over the one git has, and then not its host', async () => {
+    const named = await sourceOf(repository(), {}, 'acme/agents');
+    expect(named).toMatchObject({ repository: 'acme/agents', branch: 'main' });
+    expect(named).not.toHaveProperty('repositoryHost');
+    expect(await sourceOf(repository(), {}, 'Acme/voice-agents')).toMatchObject({
       repositoryHost: 'github.com',
-      repository: 'acme/agents',
-      branch: 'main',
+    });
+  });
+
+  it('still says the rest when a file is gone by now', async () => {
+    const root = repository();
+    const readFrom = join(root, 'roark');
+    const agents = [{ name: 'lobby', file: join(readFrom, 'gone.yaml') }];
+    expect(await configSourceOf({ readFrom, agents, env: {} })).toMatchObject({
+      repository: 'acme/voice-agents',
+      agents: [{ name: 'lobby' }],
     });
   });
 });
@@ -238,7 +256,18 @@ describe('configSourceOf, for a TypeScript config', () => {
       env: {},
     });
 
-  it('counts a change to any file beside it, but not files git does not know', async () => {
+  it('counts a change to a file it can import from a folder above it', async () => {
+    const root = repository();
+    writeFiles(root, { 'config/roark.config.ts': "import '../prompt'\n", 'prompt.ts': 'export {}\n' });
+    git(root, 'add', '.');
+    git(root, 'commit', '--quiet', '--message', 'module');
+    const readFrom = join(root, 'config/roark.config.ts');
+    expect(await configSourceOf({ readFrom, agents: [], env: {} })).toMatchObject({ commitSha: head(root) });
+    writeFiles(root, { 'prompt.ts': 'export const prompt = 1\n' });
+    expect(await configSourceOf({ readFrom, agents: [], env: {} })).not.toHaveProperty('commitSha');
+  });
+
+  it('counts a change to any file of the repository, but not files git does not know', async () => {
     const root = repository();
     writeFiles(root, { [FILE]: 'export default []\n' });
     expect(await moduleSource(root)).not.toHaveProperty('commitSha');
@@ -289,6 +318,65 @@ describe('configSourceOf, in GitHub Actions', () => {
     expect(source).not.toHaveProperty('commitSha');
   });
 
+  /** The variables of a run for a pull request, with the event GitHub started it with. */
+  const pullRequest = (root: string, from: string, more: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => {
+    const event = join(scratch(), 'event.json');
+    writeFileSync(
+      event,
+      JSON.stringify({ pull_request: { head: { sha: head(root), repo: { full_name: from } } } }),
+    );
+    return run(root, {
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_EVENT_PATH: event,
+      GITHUB_HEAD_REF: 'shorter-greeting',
+      GITHUB_REF_NAME: '7/merge',
+      GITHUB_SHA: 'a'.repeat(40),
+      ...more,
+    });
+  };
+
+  it('names the commit of a pull request when its own last commit is checked out', async () => {
+    const root = repository();
+    expect(await sourceOf(root, pullRequest(root, 'Acme/voice-agents'))).toMatchObject({
+      branch: 'shorter-greeting',
+      commitSha: head(root),
+      origin: 'GITHUB_ACTIONS',
+    });
+  });
+
+  it('names no branch for a pull request from a fork, as the repository has none by that name', async () => {
+    const root = repository();
+    const source = await sourceOf(root, pullRequest(root, 'someone/voice-agents'));
+    expect(source).toMatchObject({ repository: 'acme/voice-agents', commitSha: head(root) });
+    expect(source).not.toHaveProperty('branch');
+  });
+
+  it('goes by git when a run for a pull request checked out another branch', async () => {
+    const root = repository();
+    const env = pullRequest(root, 'acme/voice-agents');
+    git(root, 'commit', '--quiet', '--allow-empty', '--message', 'on main');
+    expect(await sourceOf(root, env)).toMatchObject({
+      branch: 'main',
+      commitSha: head(root),
+      origin: 'GIT',
+    });
+  });
+
+  it('names the branch a pull request goes into when the run is on that one', async () => {
+    const root = repository();
+    const env = run(root, { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_HEAD_REF: 'shorter-greeting' });
+    expect(await sourceOf(root, env)).toMatchObject({ branch: 'release', commitSha: head(root) });
+  });
+
+  it('takes the host of a server of their own', async () => {
+    const root = repository('https://git.acme.example:8443/acme/voice-agents.git');
+    expect(
+      await sourceOf(root, run(root, { GITHUB_SERVER_URL: 'https://git.acme.example:8443' })),
+    ).toMatchObject({
+      repositoryHost: 'git.acme.example:8443',
+    });
+  });
+
   it('names no branch for a tag', async () => {
     const root = repository();
     const source = await sourceOf(root, run(root, { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1' }));
@@ -314,12 +402,12 @@ describe('configSourceOf, in GitHub Actions', () => {
   it('finds the files from the workspace when git does not answer', async () => {
     const root = scratch();
     writeFiles(root, { 'roark/agents/lobby.yaml': LOBBY, 'roark/prompts/lobby.md': 'Be brief.\n' });
-    const env = { ...run(repository()), GITHUB_WORKSPACE: root };
+    const env = run(repository(), { GITHUB_WORKSPACE: root });
     expect(await sourceOf(root, env)).toEqual({
       repositoryHost: 'github.com',
       repository: 'acme/voice-agents',
       branch: 'release',
-      commitSha: env.GITHUB_SHA,
+      commitSha: env['GITHUB_SHA'],
       origin: 'GITHUB_ACTIONS',
       agents: LOBBY_FILES,
     });
