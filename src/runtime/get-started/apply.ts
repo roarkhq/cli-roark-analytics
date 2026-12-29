@@ -5,8 +5,6 @@
  * decision in it, where the question-asking steps thread one `Setup` through shared state.
  */
 
-import { join } from 'node:path';
-
 import type Roark from '@roarkanalytics/sdk';
 
 import { readConfigDirectory, type LoadedConfig } from '../config-bundle';
@@ -15,8 +13,7 @@ import { configSourceOf } from '../config-source';
 import { changeCount, formatChanges } from '../config-changes';
 import { write } from '../output';
 import { note } from './ladder';
-import { CONFIG_MODULE_FILE } from './module';
-import { applyCommand, type Target } from './target';
+import { applyCommand, configPathOf, type Target } from './target';
 import type { ConfigChange } from './types';
 import type { Prompter } from './prompt';
 
@@ -35,8 +32,8 @@ interface ApplyPhase {
 // that deleted a resource someone already managed would be indefensible.
 const loadTarget = (target: Target): Promise<LoadedConfig> =>
   target.format === 'ts' ?
-    readConfigModule(join(target.dir, CONFIG_MODULE_FILE), { prune: false })
-  : readConfigDirectory(target.dir, { prune: false });
+    readConfigModule(configPathOf(target), { prune: false })
+  : readConfigDirectory(configPathOf(target), { prune: false });
 
 /**
  * Preview the config, confirm it, apply it.
@@ -78,7 +75,7 @@ export const applyConfig = async (
     return { stopped: true };
   }
 
-  const source = await configSourceOf({ readFrom: target.dir, agents });
+  const source = await configSourceOf({ readFrom: configPathOf(target), agents });
   const response = await client.config.apply({ ...bundle, ...(source ? { source } : {}) } as never);
   say(formatChanges(response.data as never));
   return { stopped: false, applied: response.data.changes };
