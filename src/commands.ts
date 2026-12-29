@@ -655,6 +655,16 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'settings.turn-taking',
+        path: ['settings', 'turnTaking'],
+        location: 'body',
+        required: false,
+        description:
+          'What voice models that decide themselves when the caller has finished are set to, one entry per family of models. The entry of the model the agent runs on applies; the others are kept in case it switches back. A setting left out uses the default of the model. Replaces every entry; null clears them all.',
+        valueKind: 'object',
+        repeatable: false,
+      },
+      {
         name: 'settings.call-max-duration-seconds',
         path: ['settings', 'callMaxDurationSeconds'],
         location: 'body',
@@ -1078,6 +1088,16 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         valueKind: 'number',
+        repeatable: false,
+      },
+      {
+        name: 'settings.turn-taking',
+        path: ['settings', 'turnTaking'],
+        location: 'body',
+        required: false,
+        description:
+          'What voice models that decide themselves when the caller has finished are set to, one entry per family of models. The entry of the model the agent runs on applies; the others are kept in case it switches back. A setting left out uses the default of the model. Replaces every entry; null clears them all.',
+        valueKind: 'object',
         repeatable: false,
       },
       {
@@ -2211,6 +2231,16 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         valueKind: 'number',
+        repeatable: false,
+      },
+      {
+        name: 'settings.turn-taking',
+        path: ['settings', 'turnTaking'],
+        location: 'body',
+        required: false,
+        description:
+          'What voice models that decide themselves when the caller has finished are set to, one entry per family of models. The entry of the model the agent runs on applies; the others are kept in case it switches back. A setting left out uses the default of the model. Replaces every entry; null clears them all.',
+        valueKind: 'object',
         repeatable: false,
       },
       {
