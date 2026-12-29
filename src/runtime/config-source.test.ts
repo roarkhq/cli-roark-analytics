@@ -136,6 +136,36 @@ describe('configSourceOf, by hand', () => {
     expect(await sourceOf(root)).not.toHaveProperty('commitSha');
   });
 
+  it('names no commit while git ignores a file the config loads, and does for one it does not load', async () => {
+    const root = repository();
+    writeFiles(root, { '.gitignore': 'night.md\nnight.yaml\nout/\n', 'roark/out/notes.txt': 'built\n' });
+    git(root, 'add', '.');
+    git(root, 'commit', '--quiet', '--message', 'ignore');
+    expect(await sourceOf(root)).toMatchObject({ commitSha: head(root) });
+
+    writeFiles(root, {
+      'roark/prompts/night.md': 'Be quiet.\n',
+      'roark/agents/lobby.yaml': LOBBY.replace('lobby.md', 'night.md'),
+    });
+    git(root, 'commit', '--quiet', '--all', '--message', 'night prompt');
+    expect(await sourceOf(root)).not.toHaveProperty('commitSha');
+
+    writeFiles(root, { 'roark/agents/lobby.yaml': LOBBY, 'roark/night.yaml': 'kind: metric\nname: calm\n' });
+    git(root, 'commit', '--quiet', '--all', '--message', 'back');
+    expect(await sourceOf(root)).not.toHaveProperty('commitSha');
+  });
+
+  it('names no commit while the config loads a file from outside the repository', async () => {
+    const root = repository();
+    const elsewhere = join(scratch(), 'shared.md');
+    writeFileSync(elsewhere, 'Be warm.\n');
+    symlinkSync(elsewhere, join(root, 'roark/prompts/shared.md'));
+    writeFiles(root, { 'roark/agents/lobby.yaml': LOBBY.replace('lobby.md', 'shared.md') });
+    git(root, 'add', '.');
+    git(root, 'commit', '--quiet', '--message', 'shared prompt');
+    expect(await sourceOf(root)).not.toHaveProperty('commitSha');
+  });
+
   it('names the commit while only something else in the repository changed', async () => {
     const root = repository();
     writeFiles(root, { 'README.md': 'Agents.\n' });

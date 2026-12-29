@@ -244,18 +244,44 @@ const agentInRepository = async (
   };
 };
 
+// Files git ignores do not show as changes, so the ones a config loads are looked up by name.
+const areInGit = async (top: string, files: string[]): Promise<boolean> => {
+  const found = await Promise.all(files.map((file) => pathInRepository(top, file)));
+  const paths = [...new Set(found.flatMap((path) => (path === undefined ? [] : [path])))];
+  if (found.includes(undefined)) return false;
+  if (paths.length === 0) return true;
+  const [known, changed] = await Promise.all([
+    git(top, ['--literal-pathspecs', 'ls-files', '-z', '--', ...paths]),
+    git(top, ['--literal-pathspecs', 'status', '--porcelain', '--', ...paths]),
+  ]);
+  const tracked = new Set(known?.split('\0'));
+  return changed === '' && paths.every((path) => tracked.has(path));
+};
+
 /**
  * Whether the commit holds the config as it is applied. Text that is not committed is in no commit, so
  * naming one would point at something else. A TypeScript config can import any file of the repository, so
  * there every changed file counts, but not one git has never seen, such as what a build left behind.
  */
-const isCommitted = async (top: string, folder: string, readFrom: string): Promise<boolean> => {
+const isCommitted = async (
+  top: string,
+  folder: string,
+  readFrom: string,
+  agents: AgentPlace[],
+): Promise<boolean> => {
   const status = (cwd: string, ...args: string[]) => git(cwd, ['status', '--porcelain', ...args]);
   const changes =
     folder === readFrom ?
-      [await status(folder, '--', '.')]
+      await Promise.all([
+        status(folder, '--', '.'),
+        git(folder, ['ls-files', '--others', '--ignored', '--exclude-standard', '--', '*.yaml', '*.yml']),
+      ])
     : await Promise.all([status(top, '--untracked-files=no'), status(folder, '--', basename(readFrom))]);
-  return changes.every((change) => change === '');
+  const loaded = agents.flatMap(({ file, valueFiles = [] }) => [
+    ...(file === undefined ? [] : [file]),
+    ...valueFiles.map((value) => value.file),
+  ]);
+  return changes.every((change) => change === '') && (await areInGit(top, loaded));
 };
 
 const readSource = async (
@@ -274,7 +300,10 @@ const readSource = async (
   if (!found) return undefined;
 
   const { commitSha, ...rest } = found;
-  const committed = !gitTop || commitSha === undefined || (await isCommitted(gitTop, folder, readFrom));
+  const committed =
+    !gitTop ||
+    commitSha === undefined ||
+    (await isCommitted(await realpath(gitTop), folder, readFrom, agents));
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),
