@@ -27,7 +27,10 @@ export interface CliFlag {
   description?: string;
   valueKind: CliValueKind;
   enumValues?: string[];
-  /** `--tag a --tag b` accumulates into an array. */
+  /**
+   * The list holds plain values, so each one given is a single item, taken as typed. Every flag with
+   * `valueKind: 'array'` accumulates when repeated, with or without this.
+   */
   repeatable?: boolean;
 }
 

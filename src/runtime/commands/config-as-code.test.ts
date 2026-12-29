@@ -1,0 +1,178 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { EXIT } from '../errors';
+import { run } from '../program';
+
+/**
+ * These run the real command tree against a server on localhost, so what they assert on is the
+ * request body that went over the wire and the text a person reads back.
+ */
+const OPTIONS = {
+  binaryName: 'roark',
+  version: '0.0.0-test',
+  description: 'test',
+  commands: [],
+  groups: {},
+  completions: {},
+};
+
+const CHANGE = { configKey: 'agent/frontdesk', kind: 'agent', name: 'frontdesk', op: 'update' };
+const PREVIEW = { changes: [CHANGE], summary: { create: 0, update: 1, delete: 0, noop: 0 } };
+
+let server: Server;
+let baseUrl: string;
+let requests: { path: string; body: Record<string, unknown> }[];
+/** The server's note on the applied agent, which is where it says what happened to a draft. */
+let detail: string | undefined;
+let stdout: string;
+let stderr: string;
+
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    let raw = '';
+    request.on('data', (chunk) => (raw += String(chunk)));
+    request.on('end', () => {
+      const path = request.url ?? '';
+      requests.push({ path, body: JSON.parse(raw) as Record<string, unknown> });
+      const applied = {
+        changes: [{ ...CHANGE, status: 'applied', id: 'agent-id', ...(detail ? { detail } : {}) }],
+        summary: { ...PREVIEW.summary, failed: 0 },
+      };
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ data: path === '/v1/config/apply' ? applied : PREVIEW }));
+    });
+  });
+  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(() => new Promise<void>((closed) => server.close(() => closed())));
+
+beforeEach(() => {
+  requests = [];
+  detail = undefined;
+  stdout = '';
+  stderr = '';
+  jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+    stdout += String(chunk);
+    return true;
+  });
+  jest.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+    stderr += String(chunk);
+    return true;
+  });
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+const cli = (...args: string[]): Promise<number> =>
+  run(OPTIONS, ['node', 'roark', 'config', ...args, '--base-url', baseUrl, '--token', 'test-token']);
+
+const yamlDirectory = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'roark-config-'));
+  writeFileSync(join(dir, 'frontdesk.yaml'), 'kind: agent\nname: frontdesk\nprompt: Be brief.\n');
+  return dir;
+};
+
+const configModule = (saveAsDraft: boolean): string => {
+  const file = join(mkdtempSync(join(tmpdir(), 'roark-config-')), 'roark.config.ts');
+  writeFileSync(
+    file,
+    `export default { resources: [{ kind: 'agent', name: 'frontdesk' }], saveAsDraft: ${saveAsDraft} }\n`,
+  );
+  return file;
+};
+
+const saveAsDraftSent = () => requests.map(({ path, body }) => [path, body['saveAsDraft']]);
+
+describe('config apply --save-as-draft', () => {
+  it('reaches the body of the preview and of the apply, for a directory', async () => {
+    expect(await cli('apply', yamlDirectory(), '--save-as-draft', '--yes')).toBe(EXIT.ok);
+    expect(requests).toEqual(
+      ['/v1/config/diff', '/v1/config/apply'].map((path) => ({
+        path,
+        body: {
+          resources: [{ kind: 'agent', name: 'frontdesk', prompt: 'Be brief.' }],
+          saveAsDraft: true,
+        },
+      })),
+    );
+  });
+
+  it('reaches the body for a pre-built bundle, next to what the bundle says', async () => {
+    await cli('apply', '--data', '{"resources":[],"prune":false}', '--save-as-draft', '--yes');
+    expect(requests.at(-1)).toEqual({
+      path: '/v1/config/apply',
+      body: { resources: [], prune: false, saveAsDraft: true },
+    });
+  });
+
+  it('reaches the body for a TypeScript config, over what the file says', async () => {
+    await cli('apply', configModule(false), '--save-as-draft', '--yes');
+    expect(saveAsDraftSent()).toEqual([
+      ['/v1/config/diff', true],
+      ['/v1/config/apply', true],
+    ]);
+  });
+
+  it('keeps a TypeScript config that asks for drafts itself from going live', async () => {
+    await cli('apply', configModule(true), '--yes');
+    expect(requests.at(-1)?.body['saveAsDraft']).toBe(true);
+  });
+
+  it('leaves a pre-built bundle that asks for drafts itself as it is', async () => {
+    await cli('apply', '--data', '{"resources":[],"saveAsDraft":true}', '--yes');
+    expect(requests.at(-1)?.body).toEqual({ resources: [], saveAsDraft: true });
+  });
+
+  it('sends nothing about drafts when nobody asked', async () => {
+    await cli('apply', yamlDirectory(), '--yes');
+    expect(requests).toHaveLength(2);
+    for (const { body } of requests) expect(body).not.toHaveProperty('saveAsDraft');
+  });
+
+  it('says in the confirmation that agents go to their drafts, and applies nothing unconfirmed', async () => {
+    expect(await cli('apply', yamlDirectory(), '--save-as-draft', '--no-input')).toBe(EXIT.usage);
+    expect(stderr).toContain('saved on their drafts, not made live. Apply 1 change(s)?');
+    expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff']);
+
+    stderr = '';
+    await cli('apply', yamlDirectory(), '--no-input');
+    expect(stderr).toContain('Apply 1 change(s)?');
+    expect(stderr).not.toContain('drafts');
+  });
+});
+
+describe('config diff --save-as-draft', () => {
+  it('reaches the body', async () => {
+    expect(await cli('diff', yamlDirectory(), '--save-as-draft')).toBe(EXIT.ok);
+    expect(saveAsDraftSent()).toEqual([['/v1/config/diff', true]]);
+  });
+});
+
+describe('config apply result', () => {
+  it.each([
+    'published v9 (prompt). The draft in Roark now builds on it.',
+    'published v9 (prompt). A draft in Roark changed the same settings (prompt); it was kept and needs review there.',
+    'saved on the draft in Roark, not live (prompt)',
+  ])('prints what happened to the draft: %s', async (note) => {
+    detail = note;
+    await cli('apply', yamlDirectory(), '--yes');
+    expect(stdout).toContain(`  ~ agent/frontdesk (applied)\n      ${note}\n`);
+  });
+
+  it('keeps the note in --json', async () => {
+    detail = 'published v9 (prompt)';
+    await cli('apply', yamlDirectory(), '--yes', '--json');
+    expect((JSON.parse(stdout) as { changes: { detail: string }[] }).changes[0]?.detail).toBe(detail);
+  });
+
+  it('prints a change the server had nothing to say about on one line', async () => {
+    await cli('apply', yamlDirectory(), '--yes');
+    expect(stdout).toBe('  ~ agent/frontdesk (applied)\n\n0 to create, 1 to update, 0 to delete, 0 failed\n');
+  });
+});

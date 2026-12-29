@@ -25,7 +25,15 @@ import {
   type ResolvedConfig,
 } from './config';
 import { AuthRequiredError, EXIT, exitCodeFor, reportError, UsageError } from './errors';
-import { buildArgs, optionKey, readData, readStdin, stdinIsPiped } from './input';
+import {
+  buildArgs,
+  flagsReadingStdin,
+  optionKey,
+  readData,
+  readStdin,
+  stdinIsPiped,
+  takesTextFile,
+} from './input';
 import { OUTPUT_FORMATS, paint, render, supportsColor, write, type OutputFormat } from './output';
 import type { CliCommand, CliFlag } from './types';
 import { version } from '../version';
@@ -222,13 +230,14 @@ const flagSpec = (flag: CliFlag): string => {
   return `--${flag.name} <value>`;
 };
 
-const flagDescription = (flag: CliFlag): string => {
+const flagDescription = (command: CliCommand, flag: CliFlag): string => {
   const parts: string[] = [];
   if (flag.description) parts.push(flag.description.replace(/\s+/g, ' ').trim());
   if (flag.enumValues && flag.enumValues.length > 0) {
     parts.push(`(one of: ${flag.enumValues.join(', ')})`);
   }
-  if (flag.repeatable) parts.push('(repeatable)');
+  if (takesTextFile(command, flag)) parts.push('(@file reads it from a file, @- from stdin)');
+  if (flag.valueKind === 'array') parts.push('(repeatable)');
   if (flag.required) parts.push('(required)');
   return parts.join(' ');
 };
@@ -303,8 +312,9 @@ const addApiCommand = (root: Command, options: ProgramOptions, definition: CliCo
   }
 
   for (const flag of definition.flags) {
-    const option = new Option(flagSpec(flag), flagDescription(flag));
-    if (flag.repeatable) {
+    const option = new Option(flagSpec(flag), flagDescription(definition, flag));
+    // Commander keeps only the last value of a repeated flag, which would drop the rest of a list.
+    if (flag.valueKind === 'array') {
       option.argParser((value: string, previous: string[] | undefined) => [...(previous ?? []), value]);
     }
     command.addOption(option);
@@ -341,12 +351,13 @@ const runApiCommand = async (
     });
   }
 
-  // stdin is only consulted when the command can actually take a body and no
-  // explicit --data was given, so piping into a read command is never silently
-  // swallowed.
+  // stdin is only consulted when the command can actually take a body and neither
+  // --data nor a text flag claimed it, so piping into a read command is never
+  // silently swallowed.
+  const stdinClaimed = flagsReadingStdin(definition, options).length > 0;
   const explicitData = options.data === undefined ? undefined : readData(options.data);
   const piped =
-    definition.acceptsBody && explicitData === undefined && stdinIsPiped() ?
+    definition.acceptsBody && explicitData === undefined && !stdinClaimed && stdinIsPiped() ?
       (() => {
         const raw = readStdin().trim();
         return raw.length === 0 ? undefined : (JSON.parse(raw) as unknown);

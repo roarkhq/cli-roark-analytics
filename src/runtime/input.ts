@@ -37,6 +37,65 @@ export const readData = (value: string): unknown => {
   return parseJson(value, '--data');
 };
 
+/**
+ * The flags that hold what an agent says or is told, on any `agent` command. These are the ones
+ * people keep in a file, so they take `@file` and `@-` the way `--data` does.
+ *
+ * Not every text flag: `agent create --name "@home"` is sent as typed today and has to stay so.
+ */
+const AGENT_TEXT_FLAGS = new Set([
+  'prompt',
+  'greeting',
+  'job-description',
+  'settings.first-message',
+  'settings.end-call-goodbye-message',
+]);
+
+export const takesTextFile = (command: CliCommand, flag: CliFlag): boolean =>
+  command.commandPath[0] === 'agent' && flag.valueKind === 'string' && AGENT_TEXT_FLAGS.has(flag.name);
+
+/**
+ * `--prompt @prompt.md` is the file's text, without the line breaks at its end, which is what
+ * `"$(cat prompt.md)"` gives. A file that cannot be read, or has nothing in it, is an error: the
+ * value goes live on the agent, so neither the path nor a blank may stand in for the text.
+ */
+const readText = (value: string, flag: string): string => {
+  if (!value.startsWith('@')) return value;
+
+  const path = value.slice(1);
+  let text: string;
+  try {
+    text = path === '-' ? readStdin() : readFileSync(path, 'utf8');
+  } catch (cause) {
+    if (cause instanceof UsageError) throw cause;
+    throw new UsageError(
+      `--${flag} could not read the file '${path}': ${(cause as Error).message}. ` +
+        'A value that starts with @ names a file; to send text that starts with @, use --data.',
+    );
+  }
+  if (text.trim() === '') {
+    throw new UsageError(`--${flag} got no text from ${path === '-' ? 'stdin' : `the file '${path}'`}`);
+  }
+  return text.replace(/[\r\n]+$/, '');
+};
+
+/**
+ * The flags that asked for stdin with `@-`. It can be read once, so a second one is refused here
+ * instead of being handed nothing.
+ */
+export const flagsReadingStdin = (command: CliCommand, options: Record<string, unknown>): string[] => {
+  const names = [
+    ...(options['data'] === '@-' ? ['--data'] : []),
+    ...command.flags
+      .filter((flag) => takesTextFile(command, flag) && options[optionKey(flag.name)] === '@-')
+      .map((flag) => `--${flag.name}`),
+  ];
+  if (names.length > 1) {
+    throw new UsageError(`only one flag can read stdin, but ${names.join(' and ')} ask for it`);
+  }
+  return names;
+};
+
 export const readStdin = (): string => {
   try {
     return readFileSync(0, 'utf8');
@@ -97,14 +156,19 @@ const coerceScalar = (raw: string, kind: CliValueKind, flag: string): unknown =>
 export const coerceFlag = (raw: string | string[] | boolean, flag: CliFlag): unknown => {
   if (typeof raw === 'boolean') return raw;
 
-  if (Array.isArray(raw)) {
-    const values = raw.map((entry) => coerceScalar(entry, 'string', flag.name));
+  if (flag.valueKind === 'array') {
+    // Every list flag may be repeated, and every value given counts. `repeatable` says the items are
+    // plain values, which are taken as typed: "Hello, still there?" is one message. The other lists
+    // hold objects or ids, where one value can be a JSON array or `a,b`.
+    const values = [raw]
+      .flat()
+      .flatMap((entry) => (flag.repeatable ? [entry] : coerceScalar(entry, 'array', flag.name)));
     assertEnum(values, flag);
     return values;
   }
 
-  const value = coerceScalar(raw, flag.valueKind, flag.name);
-  assertEnum(Array.isArray(value) ? value : [value], flag);
+  const value = coerceScalar(raw as string, flag.valueKind, flag.name);
+  assertEnum([value], flag);
   return value;
 };
 
@@ -191,7 +255,11 @@ export const buildArgs = (input: BuildArgsInput): unknown[] => {
   for (const flag of command.flags) {
     const raw = options[optionKey(flag.name)];
     if (raw === undefined) continue;
-    setPath(params, flag.path, coerceFlag(raw as string | string[] | boolean, flag));
+    const value =
+      typeof raw === 'string' && takesTextFile(command, flag) ?
+        readText(raw, flag.name)
+      : coerceFlag(raw as string | string[] | boolean, flag);
+    setPath(params, flag.path, value);
   }
 
   for (const flag of command.flags) {

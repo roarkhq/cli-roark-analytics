@@ -13,13 +13,20 @@ export interface ChangeSet {
   summary: Record<string, number>;
 }
 
-/** One line per change, then a tally. `apply` results also carry a per-change status. */
+/**
+ * One line per change, then a tally. `apply` results also carry a per-change status.
+ *
+ * `detail` is the server's note on a change, on a line of its own because it is a sentence or two.
+ * On an apply it is the only place that says which version went live, what was only saved on a
+ * draft, and whether a draft someone had open now needs their review.
+ */
 export const formatChanges = (data: ChangeSet): string => {
   const lines = data.changes.map((change) => {
     const mark = OP_MARK[String(change['op'])] ?? '?';
     const status = change['status'] ? ` (${String(change['status'])})` : '';
     const error = change['error'] ? `  ${String(change['error'])}` : '';
-    return `  ${mark} ${String(change['configKey'])}${status}${error}`;
+    const detail = change['detail'] ? `\n      ${String(change['detail'])}` : '';
+    return `  ${mark} ${String(change['configKey'])}${status}${error}${detail}`;
   });
   const s = data.summary;
   const tally = [

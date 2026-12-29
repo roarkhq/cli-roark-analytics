@@ -14,6 +14,8 @@ roark\-config\-apply \- Reconcile the project to a config-as-code directory
 Build a config-as-code bundle from a directory of YAML files and reconcile the project to it: resources already managed by config are updated, new ones created, and (unless \fB\-\-no\-prune\fR) config-managed resources absent from the bundle are deleted. Identity is by name (no ids in the bundle).
 .PP
 It first previews the diff and asks to confirm before writing, so a prune-driven delete is never a surprise. Pass \fB\-\-yes\fR to skip the prompt (e.g. in CI). Point it at a config directory (reads \fB*.yaml\fR / \fB*.yml\fR, inlines \fBfile://\fR references), or supply a pre-built bundle with \fB\-\-data\fR / stdin.
+.PP
+An open draft in Roark does not stop an apply. The new version goes live and the result says, under each agent, what happened to the draft: it moved onto the new version, or it changed the same settings and was kept for review.
 .SH "ARGUMENTS"
 .TP
 \fIdir\fR
@@ -25,6 +27,9 @@ Pre-built bundle as JSON, or @file (@\- for stdin); an alternative to a director
 .TP
 \fB\-\-no\-prune\fR
 Do not delete config-managed resources that are absent from the bundle.
+.TP
+\fB\-\-save\-as\-draft\fR
+Save changes to agents Roark runs on their drafts instead of making them live. Conversations keep running the live version until someone publishes the draft in Roark, or until the next apply without this flag. Everything else in the bundle, deletions included, still applies at once, except that a removed tool or knowledge base stays while an agent uses it. An agent needs a live version first: one that has none fails, and nothing is created for it. A bundle or TypeScript config can set \fBsaveAsDraft\fR itself; the flag only turns it on.
 .TP
 \fB\-y\fR, \fB\-\-yes\fR
 Skip the confirmation prompt.
@@ -58,6 +63,7 @@ Disable colour.
 .nf
 roark config apply ./roark
 roark config apply ./roark \-\-yes \-\-no\-prune
+roark config apply ./roark \-\-save\-as\-draft
 .fi
 .RE
 .SH "ENVIRONMENT"
