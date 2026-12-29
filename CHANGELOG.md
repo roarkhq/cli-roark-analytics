@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.133.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.132.0...v0.133.0) (2026-12-29)
+
+
+### Features
+
+* **cli:** save config changes as drafts, keep repeated list flags, and read prompts from files ([#334](https://github.com/roarkhq/cli-roark-analytics/issues/334)) ([5cbb4af](https://github.com/roarkhq/cli-roark-analytics/commit/5cbb4af29d19f971f96f9c44e4ec54ab84a7803d))
+
 ## [0.132.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.131.0...v0.132.0) (2026-12-28)
 
 
