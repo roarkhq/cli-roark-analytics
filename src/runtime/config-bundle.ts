@@ -13,6 +13,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 
 import { parse as parseYaml } from 'yaml';
 
+import { agentPlacesOf, type AgentPlace, type ConfigSource, type ValueFile } from './config-source';
 import { UsageError } from './errors';
 
 /**
@@ -29,39 +30,60 @@ export interface ConfigBundle {
   prune?: boolean;
   /** Save changes to agents Roark runs on their drafts instead of making them live. */
   saveAsDraft?: boolean;
+  /** Where the apply runs, from `config-source.ts`. Sent with an apply only. */
+  source?: ConfigSource;
+}
+
+/** A bundle and the files its agents came from, as paths on this computer. */
+export interface LoadedConfig {
+  bundle: ConfigBundle;
+  agents: AgentPlace[];
 }
 
 const FILE_PREFIX = 'file://';
 
 /**
- * Resolve a single `file://relative/path` reference against the config root and return the file's
- * contents. Absolute paths and any path that escapes the root are rejected — a config repo should
+ * Resolve a single `file://relative/path` reference against the config root and return the file it
+ * names. Absolute paths and any path that escapes the root are rejected — a config repo should
  * only ever inline files it ships.
  */
-const readFileRef = async (value: string, root: string): Promise<string> => {
+const fileRefOf = (value: string, root: string): string => {
   const rel = value.slice(FILE_PREFIX.length);
   const target = isAbsolute(rel) ? rel : join(root, rel);
   if (relative(root, target).startsWith('..')) {
     throw new UsageError(`prompt path escapes the config directory: ${value}`);
   }
-  return readFile(target, 'utf8');
+  return target;
 };
 
 /**
  * Deep-walk a parsed resource and replace every string that begins with `file://` with the
  * referenced file's contents. Kind-agnostic: it inlines a `file://` wherever it appears (prompts,
- * backstories, step content, …) so the loader needs no schema.
+ * backstories, step content, …) so the loader needs no schema. Each file it inlines is added to
+ * `inlined`, with the place in the resource its text went to.
  */
-const inlineFileRefs = async (value: unknown, root: string): Promise<unknown> => {
+const inlineFileRefs = async (
+  value: unknown,
+  root: string,
+  inlined: ValueFile[],
+  at: string[] = [],
+): Promise<unknown> => {
   if (typeof value === 'string') {
-    return value.startsWith(FILE_PREFIX) ? readFileRef(value, root) : value;
+    if (!value.startsWith(FILE_PREFIX)) return value;
+    const file = fileRefOf(value, root);
+    inlined.push({ at: at.join('.'), file });
+    return readFile(file, 'utf8');
   }
   if (Array.isArray(value)) {
-    return Promise.all(value.map((item) => inlineFileRefs(item, root)));
+    return Promise.all(
+      value.map((item, index) => inlineFileRefs(item, root, inlined, [...at, String(index)])),
+    );
   }
   if (value && typeof value === 'object') {
     const entries = await Promise.all(
-      Object.entries(value).map(async ([key, val]) => [key, await inlineFileRefs(val, root)] as const),
+      Object.entries(value).map(
+        async ([key, val]) => [key, await inlineFileRefs(val, root, inlined, [...at, key])] as const,
+      ),
     );
     return Object.fromEntries(entries);
   }
@@ -73,7 +95,10 @@ const inlineFileRefs = async (value: unknown, root: string): Promise<unknown> =>
  * deterministic result; each must be a single mapping with a `kind` and a `name`. Duplicate
  * `kind/name` pairs are rejected up front (the server would reject them too, less clearly).
  */
-export const buildBundle = async (dir: string, options: { prune?: boolean } = {}): Promise<ConfigBundle> => {
+export const readConfigDirectory = async (
+  dir: string,
+  options: { prune?: boolean } = {},
+): Promise<LoadedConfig> => {
   const root = resolve(dir);
   let entries: string[];
   try {
@@ -86,6 +111,7 @@ export const buildBundle = async (dir: string, options: { prune?: boolean } = {}
   entries.sort();
 
   const resources: Array<Record<string, unknown>> = [];
+  const agents: AgentPlace[] = [];
   const seen = new Map<string, string>();
 
   for (const rel of entries) {
@@ -98,7 +124,8 @@ export const buildBundle = async (dir: string, options: { prune?: boolean } = {}
     }
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) continue;
 
-    const resource = (await inlineFileRefs(raw, root)) as Record<string, unknown>;
+    const inlined: ValueFile[] = [];
+    const resource = (await inlineFileRefs(raw, root, inlined)) as Record<string, unknown>;
     const kind = resource['kind'];
     const name = resource['name'];
     if (typeof kind !== 'string' || typeof name !== 'string') {
@@ -109,11 +136,16 @@ export const buildBundle = async (dir: string, options: { prune?: boolean } = {}
     if (prior) throw new UsageError(`${rel}: duplicate ${key} (also defined in ${prior})`);
     seen.set(key, rel);
     resources.push(resource);
+    agents.push(...agentPlacesOf(resource, join(root, rel), inlined));
   }
 
   if (resources.length === 0) {
     throw new EmptyConfigDirectoryError(`no config resources (*.yaml) found under ${dir}`);
   }
 
-  return { resources, ...(options.prune === undefined ? {} : { prune: options.prune }) };
+  return { bundle: { resources, ...(options.prune === undefined ? {} : { prune: options.prune }) }, agents };
 };
+
+/** `readConfigDirectory` for a caller that needs the bundle alone. */
+export const buildBundle = async (dir: string, options: { prune?: boolean } = {}): Promise<ConfigBundle> =>
+  (await readConfigDirectory(dir, options)).bundle;

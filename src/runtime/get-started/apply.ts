@@ -9,8 +9,9 @@ import { join } from 'node:path';
 
 import type Roark from '@roarkanalytics/sdk';
 
-import { buildBundle, type ConfigBundle } from '../config-bundle';
-import { loadConfigModule } from '../config-module';
+import { readConfigDirectory, type LoadedConfig } from '../config-bundle';
+import { readConfigModule } from '../config-module';
+import { configSourceOf } from '../config-source';
 import { changeCount, formatChanges } from '../config-changes';
 import { write } from '../output';
 import { note } from './ladder';
@@ -30,6 +31,13 @@ interface ApplyPhase {
   target: Target;
 }
 
+// `prune: false`, always. What this writes is a subset of a real config, and a quickstart
+// that deleted a resource someone already managed would be indefensible.
+const loadTarget = (target: Target): Promise<LoadedConfig> =>
+  target.format === 'ts' ?
+    readConfigModule(join(target.dir, CONFIG_MODULE_FILE), { prune: false })
+  : readConfigDirectory(target.dir, { prune: false });
+
 /**
  * Preview the config, confirm it, apply it.
  *
@@ -43,12 +51,7 @@ export const applyConfig = async (
 ): Promise<{ stopped: true } | { stopped: false; applied: ConfigChange[] | undefined }> => {
   const { client, prompter, say, binaryName, color, quiet, options, target } = phase;
 
-  // `prune: false`, always. What this writes is a subset of a real config, and a quickstart
-  // that deleted a resource someone already managed would be indefensible.
-  const bundle: ConfigBundle =
-    target.format === 'ts' ?
-      await loadConfigModule(join(target.dir, CONFIG_MODULE_FILE), { prune: false })
-    : await buildBundle(target.dir, { prune: false });
+  const { bundle, agents } = await loadTarget(target);
 
   const preview = await client.config.diff(bundle as never);
   const count = changeCount(preview.data.summary as unknown as Record<string, number>);
@@ -75,7 +78,8 @@ export const applyConfig = async (
     return { stopped: true };
   }
 
-  const response = await client.config.apply(bundle as never);
+  const source = await configSourceOf({ readFrom: target.dir, agents });
+  const response = await client.config.apply({ ...bundle, ...(source ? { source } : {}) } as never);
   say(formatChanges(response.data as never));
   return { stopped: false, applied: response.data.changes };
 };
