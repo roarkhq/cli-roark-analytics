@@ -51,7 +51,10 @@ describe('applyConfig, for a TypeScript config', () => {
     git(root, 'remote', 'add', 'origin', 'https://github.com/acme/voice-agents.git');
     git(root, 'add', '.');
     git(root, 'commit', '--quiet', '--message', 'config');
-    expect(await sentSource(root)).toMatchObject({ commitSha: git(root, 'rev-parse', 'HEAD') });
+    expect(await sentSource(root)).toMatchObject({
+      commitSha: git(root, 'rev-parse', 'HEAD'),
+      root: 'config',
+    });
 
     writeFileSync(join(root, 'prompt.ts'), "export const prompt = 'Be kind.'\n");
     const source = await sentSource(root);

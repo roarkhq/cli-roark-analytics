@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -188,10 +188,28 @@ describe('config apply says where it ran', () => {
           repository: 'acme/voice-agents',
           branch: 'main',
           origin: 'GIT',
+          root: '',
           agents,
         },
       ],
     ]);
+  });
+
+  it('with the config folder a person gives, from the folder they are in', async () => {
+    const top = checkout();
+    mkdirSync(join(top, 'config/roark'), { recursive: true });
+    writeFileSync(join(top, 'config/roark/night.yaml'), 'kind: agent\nname: night\nprompt: Be quiet.\n');
+    const cwd = process.cwd();
+    process.chdir(join(top, 'config'));
+    try {
+      expect(await cli('apply', './roark', '--yes')).toBe(EXIT.ok);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(requests[1]?.body['source']).toMatchObject({
+      root: 'config/roark',
+      agents: [{ name: 'night', file: 'config/roark/night.yaml' }],
+    });
   });
 
   it('nothing outside a repository, and the apply goes through', async () => {
@@ -207,6 +225,7 @@ describe('config apply says where it ran', () => {
     expect(requests[1]?.body['source']).toEqual({
       branch: 'main',
       origin: 'GIT',
+      root: '',
       agents: [{ name: 'frontdesk', file: 'roark.config.ts' }],
     });
     const odd = join(dir, 'odd.config.ts');
@@ -217,7 +236,12 @@ describe('config apply says where it ran', () => {
 
   it('with the repository a person names', async () => {
     expect(await cli('apply', checkout(), '--yes', '--repository', 'acme/agents')).toBe(EXIT.ok);
-    expect(requests[1]?.body['source']).toMatchObject({ repository: 'acme/agents', branch: 'main', agents });
+    expect(requests[1]?.body['source']).toMatchObject({
+      repository: 'acme/agents',
+      branch: 'main',
+      root: '',
+      agents,
+    });
   });
 
   it('refuses a repository that is not owner/name before it sends anything', async () => {

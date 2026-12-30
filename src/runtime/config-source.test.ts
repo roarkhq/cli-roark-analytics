@@ -117,6 +117,7 @@ describe('configSourceOf, by hand', () => {
       branch: 'main',
       commitSha: head(root),
       origin: 'GIT',
+      root: 'roark',
       agents: LOBBY_FILES,
     });
   });
@@ -277,6 +278,53 @@ describe('configSourceOf, by hand', () => {
   });
 });
 
+describe('configSourceOf, the config folder', () => {
+  const placeOf = async (readFrom: string) => {
+    const { agents } = await readConfigDirectory(readFrom);
+    return configSourceOf({ readFrom, agents, env: {} });
+  };
+
+  it('is empty when it is the top of the repository', async () => {
+    const root = scratch();
+    writeFiles(root, { 'agents/lobby.yaml': LOBBY, 'prompts/lobby.md': 'Be brief.\n' });
+    git(root, 'init', '--quiet', '--initial-branch=main');
+    expect(await placeOf(root)).toMatchObject({
+      root: '',
+      agents: [
+        {
+          name: 'lobby',
+          file: 'agents/lobby.yaml',
+          valueFiles: [{ at: 'prompt', file: 'prompts/lobby.md' }],
+        },
+      ],
+    });
+  });
+
+  it('is named with every folder above it', async () => {
+    const root = scratch();
+    writeFiles(root, { 'apps/voice/roark/lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
+    git(root, 'init', '--quiet', '--initial-branch=main');
+    expect(await placeOf(join(root, 'apps/voice/roark'))).toMatchObject({
+      root: 'apps/voice/roark',
+      agents: [{ name: 'lobby', file: 'apps/voice/roark/lobby.yaml' }],
+    });
+  });
+
+  it('is where a link leads, as its files are', async () => {
+    const root = repository();
+    symlinkSync('roark', join(root, 'current'));
+    expect(await placeOf(join(root, 'current'))).toMatchObject({ root: 'roark', agents: LOBBY_FILES });
+  });
+
+  it('is not named when a link leads out of the repository', async () => {
+    const root = repository();
+    const elsewhere = scratch();
+    writeFiles(elsewhere, { 'lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
+    symlinkSync(elsewhere, join(root, 'shared'));
+    expect(await placeOf(join(root, 'shared'))).toBeUndefined();
+  });
+});
+
 describe('configSourceOf, for a TypeScript config', () => {
   const FILE = 'roark.config.ts';
   const moduleSource = (root: string) =>
@@ -306,6 +354,7 @@ describe('configSourceOf, for a TypeScript config', () => {
     writeFiles(root, { 'dist/out.js': '' });
     expect(await moduleSource(root)).toMatchObject({
       commitSha: head(root),
+      root: '',
       agents: [{ name: 'lobby', file: FILE }],
     });
     writeFiles(root, { 'roark/prompts/lobby.md': 'Be kind.\n' });
@@ -334,6 +383,7 @@ describe('configSourceOf, in GitHub Actions', () => {
       branch: 'release',
       commitSha: head(root),
       origin: 'GITHUB_ACTIONS',
+      root: 'roark',
       agents: LOBBY_FILES,
     });
   });
@@ -445,6 +495,7 @@ describe('configSourceOf, in GitHub Actions', () => {
       branch: 'release',
       commitSha: env['GITHUB_SHA'],
       origin: 'GITHUB_ACTIONS',
+      root: 'roark',
       agents: LOBBY_FILES,
     });
   });

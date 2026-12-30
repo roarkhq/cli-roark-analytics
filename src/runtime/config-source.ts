@@ -1,5 +1,5 @@
 /**
- * Where an apply runs: the repository, branch and commit, and the file of each agent.
+ * Where an apply runs: the repository, branch and commit, the config folder, and the file of each agent.
  *
  * Roark shows it on the agent's page and names the file when it hands out lines for the config. In a
  * GitHub Actions run it comes from the run's variables, as the checkout there is often on no branch;
@@ -36,12 +36,14 @@ export interface ConfigSource {
   branch?: string;
   commitSha?: string;
   origin?: 'GITHUB_ACTIONS' | 'GIT';
+  /** The config folder, from the top of the repository. Empty when it is the top itself. */
+  root?: string;
   /** With paths from the top of the repository. */
   agents?: AgentPlace[];
 }
 
 type Remote = Pick<ConfigSource, 'repositoryHost' | 'repository'>;
-type Checkout = Omit<ConfigSource, 'agents'>;
+type Checkout = Omit<ConfigSource, 'root' | 'agents'>;
 
 const REPOSITORY = /^[\w.-]+(\/[\w.-]+)+$/;
 // A name with a real ending. `github.com-work` and `work` are aliases from somebody's ssh config.
@@ -215,12 +217,12 @@ const readActions = async (
 
 const isOutside = (path: string): boolean => isAbsolute(path) || path.split(sep)[0] === '..';
 
-/** A path from the top of the repository, or undefined for a file outside it. */
-const pathInRepository = async (top: string, file: string): Promise<string | undefined> => {
-  const real = await realpath(file).catch(() => undefined);
+/** A path from the top of the repository: empty for the top itself, undefined for a path outside it. */
+const pathInRepository = async (top: string, path: string): Promise<string | undefined> => {
+  const real = await realpath(path).catch(() => undefined);
   if (real === undefined) return undefined;
-  const path = relative(top, real);
-  return path === '' || isOutside(path) ? undefined : path.split(sep).join('/');
+  const inside = relative(top, real);
+  return isOutside(inside) ? undefined : inside.split(sep).join('/');
 };
 
 const agentInRepository = async (
@@ -304,9 +306,11 @@ const readSource = async (
     !gitTop ||
     commitSha === undefined ||
     (await isCommitted(await realpath(gitTop), folder, readFrom, agents));
+  const root = topPath === undefined ? undefined : await pathInRepository(topPath, folder);
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),
+    ...(root === undefined ? {} : { root }),
     ...(topPath && agents.length > 0 ?
       { agents: await Promise.all(agents.map((agent) => agentInRepository(topPath, agent))) }
     : {}),
