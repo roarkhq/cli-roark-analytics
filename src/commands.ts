@@ -894,7 +894,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Start a draft',
     description:
-      "Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open.",
+      "Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -926,7 +926,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Discard the draft',
-    description: 'Throws the open draft away and returns it. The live version is unchanged.',
+    description:
+      'Throws the open draft away and returns it. The live version is unchanged. Works on an agent managed by config as code too.',
     positionals: [
       {
         name: 'agent-id',
@@ -971,7 +972,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft/publish',
     summary: 'Publish the draft',
     description:
-      'Makes the draft the live version, numbered v1, v2, ... Fails with 409 if the draft was edited after expectedRevision, if another version went live and both changed the same setting (`agent_draft_base_changed`: over the API, discard the draft and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`), or if it changes nothing; with 400 and the issues if the version cannot run.',
+      'Makes the draft the live version, numbered v1, v2, ... Fails with 409 if the draft was edited after expectedRevision, if another version went live and both changed the same setting (`agent_draft_base_changed`: over the API, discard the draft and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`), or if it changes nothing; with 400 and the issues if the version cannot run. On an agent managed by config as code, only a draft that a config apply saved and nobody edited since can be published. Any other is refused with 409 (`agent_config_managed`). When that draft needs review, bring it up to date in the Roark app or change the config and apply.',
     positionals: [
       {
         name: 'agent-id',
@@ -1013,7 +1014,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Edit the draft',
     description:
-      'Changes settings on the draft. Omitted settings stay as they are. Pass the revision you read as expectedRevision to fail with 409 if anyone edited the draft since, instead of applying on top of their edit.',
+      'Changes settings on the draft. Omitted settings stay as they are. Pass the revision you read as expectedRevision to fail with 409 if anyone edited the draft since, instead of applying on top of their edit. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
     positionals: [
       {
         name: 'agent-id',
@@ -1680,7 +1681,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/prompts',
     summary: "Set an agent's prompt",
     description:
-      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config-as-code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`.",
+      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config-as-code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -1779,7 +1780,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}',
     summary: 'Update an agent',
     description:
-      "Changes an agent in one call: its prompt, greeting, voice, model, transcriber, language, turn taking, tools or knowledge base. Fields left out keep their values, `autoimprove` included, and a value the agent already has changes nothing, so a repeated request is safe. For an agent Roark runs, a change to its prompt, models, tools or other settings goes live as a new version within seconds, and conversations in progress finish on the version they started on. Send `saveAsDraft: true` to save it on the agent's draft instead. An open draft moves onto the new version with its own changes; when both changed the same setting, the draft is kept as it was and `update.draft` names what to review, which includes settings an earlier version changed. A person can bring that draft up to date in the Roark app; over the API, discard it and send its settings again with `saveAsDraft: true`. All of the request is saved or none of it. A field this update does not know is refused with 400. `PUT` changes only what is sent.",
+      "Changes an agent in one call: its prompt, greeting, voice, model, transcriber, language, turn taking, tools or knowledge base. Fields left out keep their values, `autoimprove` included, and a value the agent already has changes nothing, so a repeated request is safe. For an agent Roark runs, a change to its prompt, models, tools or other settings goes live as a new version within seconds, and conversations in progress finish on the version they started on. Send `saveAsDraft: true` to save it on the agent's draft instead. An open draft moves onto the new version with its own changes; when both changed the same setting, the draft is kept as it was and `update.draft` names what to review, which includes settings an earlier version changed. A person can bring that draft up to date in the Roark app; over the API, discard it and send its settings again with `saveAsDraft: true`. All of the request is saved or none of it. A field this update does not know is refused with 400. `PUT` changes only what is sent. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -2573,7 +2574,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/versions/{versionId}/rollback',
     summary: 'Roll an agent back to a version',
     description:
-      "Publishes a new version, numbered after the latest, with this version's settings and makes it live. History stays append-only. An open draft moves onto the new version with its own changes. When both changed the same setting it is kept as it was and cannot be published (409 `agent_draft_base_changed`) until it is brought up to date in the Roark app. Over the API, discard it and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`. Pass `expectedLiveVersionId` to be refused (409 `agent_live_version_changed`) if another version went live since you read it.",
+      "Publishes a new version, numbered after the latest, with this version's settings and makes it live. History stays append-only. An open draft moves onto the new version with its own changes. When both changed the same setting it is kept as it was and cannot be published (409 `agent_draft_base_changed`) until it is brought up to date in the Roark app. Over the API, discard it and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`. Pass `expectedLiveVersionId` to be refused (409 `agent_live_version_changed`) if another version went live since you read it. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -2658,7 +2659,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent-config/{key}/promote',
     summary: 'Promote staging to production',
     description:
-      'Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state).',
+      'Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state). The document of an agent managed by config as code is refused with 409 (`agent_config_managed`).',
     positionals: [
       {
         name: 'key',
@@ -2774,7 +2775,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent-config/{key}',
     summary: 'Write a config revision',
     description:
-      'Write a new revision onto a channel. Writing production creates the key when it does not exist; writing staging stages a candidate that only Roark-recognized simulation sessions will read. Every write is a new revision; nothing is overwritten.',
+      'Write a new revision onto a channel. Writing production creates the key when it does not exist; writing staging stages a candidate that only Roark-recognized simulation sessions will read. Every write is a new revision; nothing is overwritten. The document of an agent managed by config as code is refused with 409 (`agent_config_managed`): change the agent in your config and apply.',
     positionals: [
       {
         name: 'key',
@@ -3239,7 +3240,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/promote',
     summary: 'Promote an Autoimprove job to production',
     description:
-      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.',
+      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up. A job on an agent managed by config as code is not promoted here: it returns a conflict with the code `agent_config_managed`. For an agent hosted on Roark, put the lines of `configChange` of the job in your config and apply, and Roark marks the job live. For any other agent, make the changes where the agent is built, then dismiss the job.',
     positionals: [
       {
         name: 'job-id',

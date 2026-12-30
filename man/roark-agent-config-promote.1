@@ -6,7 +6,7 @@ roark\-agent\-config\-promote \- Promote staging to production
 .B roark agent\-config promote
 \fIkey\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state).
+Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state). The document of an agent managed by config as code is refused with 409 (`agent_config_managed`).
 .SH "API"
 POST /v1/agent\-config/{key}/promote
 .SH "ARGUMENTS"

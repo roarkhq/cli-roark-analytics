@@ -6,7 +6,7 @@ roark\-agent\-draft\-create \- Start a draft
 .B roark agent draft create
 \fIagent\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open.
+Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.
 .SH "API"
 POST /v1/agent/{agentId}/draft
 .SH "ARGUMENTS"
