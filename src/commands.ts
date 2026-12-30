@@ -721,6 +721,15 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: true,
       },
       {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
+      },
+      {
         name: 'settings.end-call-goodbye-message',
         path: ['settings', 'endCallGoodbyeMessage'],
         location: 'body',
@@ -1181,6 +1190,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         valueKind: 'array',
         repeatable: true,
+      },
+      {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
       },
       {
         name: 'settings.end-call-goodbye-message',
@@ -2349,6 +2367,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         valueKind: 'array',
         repeatable: true,
+      },
+      {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
       },
       {
         name: 'settings.end-call-goodbye-message',
