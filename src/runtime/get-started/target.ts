@@ -46,6 +46,10 @@ export const targetFor = (format: ConfigFormat, dir: string): Target =>
       argument: dir === '.' ? '' : join(dir, CONFIG_MODULE_FILE),
     };
 
+/** The path the config is read from: the directory for YAML, the file for a config module. */
+export const configPathOf = ({ format, dir }: Target): string =>
+  format === 'ts' ? join(dir, CONFIG_MODULE_FILE) : dir;
+
 /** The command that applies this target, spelled the way a person would type it. */
 export const applyCommand = (binaryName: string, target: Target): string =>
   `${binaryName} config apply${target.argument === '' ? '' : ` ${target.argument}`}`;

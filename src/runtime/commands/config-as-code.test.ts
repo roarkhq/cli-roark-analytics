@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { EXIT } from '../errors';
 import { run } from '../program';
@@ -28,6 +29,7 @@ let baseUrl: string;
 let requests: { path: string; body: Record<string, unknown> }[];
 /** The server's note on the applied agent, which is where it says what happened to a draft. */
 let detail: string | undefined;
+let noChanges: boolean;
 let stdout: string;
 let stderr: string;
 
@@ -42,8 +44,9 @@ beforeAll(async () => {
         changes: [{ ...CHANGE, status: 'applied', id: 'agent-id', ...(detail ? { detail } : {}) }],
         summary: { ...PREVIEW.summary, failed: 0 },
       };
+      const previewed = noChanges ? { changes: [], summary: { ...PREVIEW.summary, update: 0 } } : PREVIEW;
       response.setHeader('content-type', 'application/json');
-      response.end(JSON.stringify({ data: path === '/v1/config/apply' ? applied : PREVIEW }));
+      response.end(JSON.stringify({ data: path === '/v1/config/apply' ? applied : previewed }));
     });
   });
   await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
@@ -55,6 +58,7 @@ afterAll(() => new Promise<void>((closed) => server.close(() => closed())));
 beforeEach(() => {
   requests = [];
   detail = undefined;
+  noChanges = false;
   stdout = '';
   stderr = '';
   jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -151,6 +155,102 @@ describe('config diff --save-as-draft', () => {
   it('reaches the body', async () => {
     expect(await cli('diff', yamlDirectory(), '--save-as-draft')).toBe(EXIT.ok);
     expect(saveAsDraftSent()).toEqual([['/v1/config/diff', true]]);
+  });
+});
+
+describe('config apply says where it ran', () => {
+  const checkout = (): string => {
+    const dir = yamlDirectory();
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    git('init', '--quiet', '--initial-branch=main');
+    git('remote', 'add', 'origin', 'https://someone:s3cret@github.com/acme/voice-agents.git');
+    return dir;
+  };
+  const sourcesSent = () => requests.map(({ path, body }) => [path, body['source']]);
+  const agents = [{ name: 'frontdesk', file: 'frontdesk.yaml' }];
+  const variables = ['GITHUB_ACTIONS', 'GITHUB_REPOSITORY'].map((name) => [name, process.env[name]] as const);
+
+  beforeEach(() => variables.forEach(([name]) => delete process.env[name]));
+  afterEach(() =>
+    variables.forEach(([name, value]) => {
+      if (value !== undefined) process.env[name] = value;
+    }),
+  );
+
+  it('in the apply, and not in the preview', async () => {
+    expect(await cli('apply', checkout(), '--yes')).toBe(EXIT.ok);
+    expect(sourcesSent()).toEqual([
+      ['/v1/config/diff', undefined],
+      [
+        '/v1/config/apply',
+        {
+          repositoryHost: 'github.com',
+          repository: 'acme/voice-agents',
+          branch: 'main',
+          origin: 'GIT',
+          agents,
+        },
+      ],
+    ]);
+  });
+
+  it('nothing outside a repository, and the apply goes through', async () => {
+    expect(await cli('apply', yamlDirectory(), '--yes')).toBe(EXIT.ok);
+    expect(sourcesSent().map(([, source]) => source)).toEqual([undefined, undefined]);
+  });
+
+  it('for a TypeScript config, every agent in the one file, and one that holds no resource stays as it was', async () => {
+    const file = configModule(false);
+    const dir = dirname(file);
+    execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: dir, stdio: 'ignore' });
+    expect(await cli('apply', file, '--yes')).toBe(EXIT.ok);
+    expect(requests[1]?.body['source']).toEqual({
+      branch: 'main',
+      origin: 'GIT',
+      agents: [{ name: 'frontdesk', file: 'roark.config.ts' }],
+    });
+    const odd = join(dir, 'odd.config.ts');
+    writeFileSync(odd, 'export default [null]\n');
+    expect(await cli('apply', odd, '--yes')).toBe(EXIT.ok);
+    expect(requests[3]?.body['resources']).toEqual([null]);
+  });
+
+  it('with the repository a person names', async () => {
+    expect(await cli('apply', checkout(), '--yes', '--repository', 'acme/agents')).toBe(EXIT.ok);
+    expect(requests[1]?.body['source']).toMatchObject({ repository: 'acme/agents', branch: 'main', agents });
+  });
+
+  it('refuses a repository that is not owner/name before it sends anything', async () => {
+    expect(await cli('apply', checkout(), '--yes', '--repository', 'https://a:s3cret@github.com/x/y')).toBe(
+      EXIT.usage,
+    );
+    expect(requests).toEqual([]);
+    expect(stderr).not.toContain('s3cret');
+  });
+
+  it('leaves a pre-built bundle as it is, unless a person names the repository', async () => {
+    const bundle = { resources: [], source: { repository: 'acme/config', branch: 'main' } };
+    expect(await cli('apply', '--data', JSON.stringify(bundle), '--yes')).toBe(EXIT.ok);
+    expect(requests[1]?.body).toEqual(bundle);
+    requests = [];
+    expect(await cli('apply', '--data', JSON.stringify(bundle), '--yes', '--repository', 'acme/agents')).toBe(
+      EXIT.ok,
+    );
+    expect(requests[1]?.body['source']).toEqual({ repository: 'acme/agents', branch: 'main' });
+  });
+
+  it('on its own when nothing changed and a person names the repository, without pruning', async () => {
+    noChanges = true;
+    const dir = checkout();
+    expect(await cli('apply', dir, '--yes')).toBe(EXIT.ok);
+    expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff']);
+    requests = [];
+    expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
+    expect(requests[1]).toMatchObject({
+      path: '/v1/config/apply',
+      body: { prune: false, source: { repository: 'acme/agents' } },
+    });
+    expect(stderr).toContain('Its repository is now acme/agents.');
   });
 });
 

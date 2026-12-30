@@ -23,9 +23,13 @@ import { confirm } from '../confirm';
 import { UsageError } from '../errors';
 import { readData, readStdin, stdinIsPiped } from '../input';
 import { render, write, type OutputFormat } from '../output';
-import { buildBundle, type ConfigBundle } from '../config-bundle';
+import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { changeCount, formatChanges } from '../config-changes';
-import { findDefaultConfigModule, isConfigModulePath, loadConfigModule } from '../config-module';
+import { findDefaultConfigModule, isConfigModulePath, readConfigModule } from '../config-module';
+import { configSourceOf, inRepository, readRepositoryOption } from '../config-source';
+
+/** A config as loaded, with the folder or file it was read from. A pre-built bundle was read from none. */
+type ResolvedConfig = LoadedConfig & { readFrom?: string };
 
 /**
  * The bundle to submit. `--save-as-draft` goes on whichever source the bundle came from; without
@@ -34,9 +38,26 @@ import { findDefaultConfigModule, isConfigModulePath, loadConfigModule } from '.
 const resolveBundle = async (
   path: string | undefined,
   options: Record<string, unknown>,
+): Promise<ResolvedConfig> => {
+  const config = await loadBundle(path, options);
+  return options['saveAsDraft'] === true ?
+      { ...config, bundle: { ...config.bundle, saveAsDraft: true } }
+    : config;
+};
+
+/**
+ * The bundle with where the apply runs. A pre-built bundle keeps what it says of itself, as nothing
+ * here tells which repository it was made from; `--repository` names one for any bundle.
+ */
+const withSource = async (
+  { bundle, agents, readFrom }: ResolvedConfig,
+  repository: string | undefined,
 ): Promise<ConfigBundle> => {
-  const bundle = await loadBundle(path, options);
-  return options['saveAsDraft'] === true ? { ...bundle, saveAsDraft: true } : bundle;
+  if (readFrom === undefined) {
+    return repository === undefined ? bundle : { ...bundle, source: inRepository(bundle.source, repository) };
+  }
+  const source = await configSourceOf({ readFrom, agents, repository });
+  return source ? { ...bundle, source } : bundle;
 };
 
 /**
@@ -49,14 +70,16 @@ const resolveBundle = async (
 const loadBundle = async (
   path: string | undefined,
   options: Record<string, unknown>,
-): Promise<ConfigBundle> => {
+): Promise<ResolvedConfig> => {
   const prune = options['prune'] === false ? false : undefined;
   const pruneOpt = prune === undefined ? {} : { prune };
 
   if (path !== undefined) {
     const info = await stat(path).catch(() => null);
-    if (info?.isDirectory()) return buildBundle(path, pruneOpt);
-    if (info?.isFile() && isConfigModulePath(path)) return loadConfigModule(path, pruneOpt);
+    if (info?.isDirectory()) return { ...(await readConfigDirectory(path, pruneOpt)), readFrom: path };
+    if (info?.isFile() && isConfigModulePath(path)) {
+      return { ...(await readConfigModule(path, pruneOpt)), readFrom: path };
+    }
     if (!info) throw new UsageError(`path not found: ${path}`);
     throw new UsageError(`${path} is not a config directory or a .ts/.js config file`);
   }
@@ -73,12 +96,12 @@ const loadBundle = async (
   if (body !== undefined) {
     if (typeof body !== 'object') throw new UsageError('--data / stdin must be a JSON bundle object');
     const bundle = body as ConfigBundle;
-    return prune === undefined ? bundle : { ...bundle, prune };
+    return { bundle: prune === undefined ? bundle : { ...bundle, prune }, agents: [] };
   }
 
   // Nothing given: fall back to a config file in the working directory.
   const auto = findDefaultConfigModule(process.cwd());
-  if (auto) return loadConfigModule(auto, pruneOpt);
+  if (auto) return { ...(await readConfigModule(auto, pruneOpt)), readFrom: auto };
 
   throw new UsageError(
     'provide a config directory (e.g. `./roark`), a .ts config file, or a bundle via --data / stdin',
@@ -131,7 +154,7 @@ export const registerConfigAsCodeCommands = (
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
-      const bundle = await resolveBundle(path, options);
+      const { bundle } = await resolveBundle(path, options);
       const client = clientFor(options as never);
       const result = await client.config.diff(bundle as never);
       const output = resolveOutput(options as never);
@@ -151,6 +174,11 @@ export const registerConfigAsCodeCommands = (
       'save changes to agents Roark runs on their drafts instead of making them live; everything else, ' +
         'deletions included, still applies at once. An agent needs a live version first',
     )
+    .option(
+      '--repository <owner/name>',
+      'the repository this config lives in, when the one found from GitHub Actions or git is not right. ' +
+        "Roark shows it on the agent's page",
+    )
     .option('-y, --yes', 'skip the confirmation prompt')
     .option('--no-input', 'never prompt; fail instead')
     .addHelpText(
@@ -161,10 +189,16 @@ export const registerConfigAsCodeCommands = (
         `  ${binaryName} config apply ./roark`,
         `  ${binaryName} config apply roark.config.ts`,
         `  ${binaryName} config apply ./roark --save-as-draft   # review and publish the agents in Roark`,
+        '',
+        'An apply tells Roark the repository, branch and commit it ran from, and the file of each agent: from',
+        "a GitHub Actions run's variables, else from git. Without either it sends none of that. It never sends",
+        'the sign-in of a remote, or a path outside the repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
-      const bundle = await resolveBundle(path, options);
+      const repository = readRepositoryOption(options['repository']);
+      const config = await resolveBundle(path, options);
+      const { bundle } = config;
       const client = clientFor(options as never);
       const output = resolveOutput(options as never);
       const json = output.format === 'json' || options['json'] === true;
@@ -175,7 +209,16 @@ export const registerConfigAsCodeCommands = (
       };
       const pending = changeCount(preview.data.summary);
       if (pending === 0) {
-        write('No changes; project already matches the config.', process.stderr);
+        // Nothing to change, but a repository named by hand is worth sending on its own.
+        if (repository !== undefined) {
+          await client.config.apply({ ...(await withSource(config, repository)), prune: false } as never);
+        }
+        write(
+          `No changes; project already matches the config.${
+            repository === undefined ? '' : ` Its repository is now ${repository}.`
+          }`,
+          process.stderr,
+        );
         return;
       }
       if (!json) write(formatChanges(preview.data as never), process.stderr);
@@ -188,7 +231,7 @@ export const registerConfigAsCodeCommands = (
         noInput: options['input'] === false,
       });
 
-      const result = await client.config.apply(bundle as never);
+      const result = await client.config.apply((await withSource(config, repository)) as never);
       write(
         json ?
           render((result as { data: unknown }).data, output)

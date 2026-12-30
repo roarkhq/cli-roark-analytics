@@ -19,7 +19,8 @@ import { pathToFileURL } from 'node:url';
 
 import { createJiti } from 'jiti';
 
-import type { ConfigBundle } from './config-bundle';
+import type { ConfigBundle, LoadedConfig } from './config-bundle';
+import { agentPlacesOf } from './config-source';
 import { UsageError } from './errors';
 
 const MODULE_EXTENSIONS = ['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs'];
@@ -81,4 +82,13 @@ export const loadConfigModule = async (
     ...(prune === undefined ? {} : { prune }),
     ...(typed.saveAsDraft === undefined ? {} : { saveAsDraft: typed.saveAsDraft }),
   };
+};
+
+/** `loadConfigModule`, with its agents, which all live in the one file. */
+export const readConfigModule = async (
+  file: string,
+  options: { prune?: boolean } = {},
+): Promise<LoadedConfig> => {
+  const bundle = await loadConfigModule(file, options);
+  return { bundle, agents: bundle.resources.flatMap((resource) => agentPlacesOf(resource, file)) };
 };
