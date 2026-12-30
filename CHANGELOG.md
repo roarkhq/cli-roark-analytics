@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.140.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.139.0...v0.140.0) (2026-12-30)
+
+
+### Features
+
+* **cli:** an apply says which repository, branch, commit and files it ran from ([#344](https://github.com/roarkhq/cli-roark-analytics/issues/344)) ([a8687fa](https://github.com/roarkhq/cli-roark-analytics/commit/a8687fa37ae4d80a920542c51e2c0a292fac2fdb))
+
 ## [0.139.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.138.0...v0.139.0) (2026-12-30)
 
 
