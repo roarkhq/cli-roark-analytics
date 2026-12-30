@@ -1311,7 +1311,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint',
     summary: 'Create an agent endpoint',
     description:
-      'Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed in config as code: change its phone numbers in config.',
+      'Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed by config as code: change its phone numbers in config.',
     positionals: [],
     flags: [
       {
@@ -1388,7 +1388,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint/{endpointId}',
     summary: 'Delete an agent endpoint',
     description:
-      'Soft-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed in config as code.',
+      'Soft-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed by config as code.',
     positionals: [
       {
         name: 'endpoint-id',
@@ -1489,7 +1489,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint/{endpointId}',
     summary: 'Update an agent endpoint',
     description:
-      'Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed in config as code (any change) or the endpoint is synced from a provider integration (a new number).',
+      'Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed by config as code (any change) or the endpoint is synced from a provider integration (a new number).',
     positionals: [
       {
         name: 'endpoint-id',
@@ -1681,7 +1681,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/prompts',
     summary: "Set an agent's prompt",
     description:
-      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config-as-code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
+      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config as code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -1946,7 +1946,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small prompt change live, tested first unless autopilotGoLive says otherwise; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed in config, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
+          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small prompt change live, tested first unless autopilotGoLive says otherwise; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed by config as code, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
         valueKind: 'string',
         enumValues: ['FIX_AND_GO_LIVE', 'PREPARE', 'OFF'],
         repeatable: false,
@@ -1968,7 +1968,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes to an agent built on Roark and not managed in config; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
+          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes to an agent built on Roark and not managed by config as code; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
         valueKind: 'string',
         enumValues: ['TEST_THEN_DEPLOY', 'DEPLOY_THEN_TEST', 'DEPLOY_SKIP_TESTS'],
         repeatable: false,

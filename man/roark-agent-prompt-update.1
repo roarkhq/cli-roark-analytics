@@ -6,7 +6,7 @@ roark\-agent\-prompt\-update \- Set an agent's prompt
 .B roark agent prompt update
 \fIagent\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Sets the agent's API\-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config\-as\-code. Setting the same content twice is a no\-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.
+Sets the agent's API\-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config as code. Setting the same content twice is a no\-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.
 .SH "API"
 PUT /v1/agent/{agentId}/prompts
 .SH "ARGUMENTS"
