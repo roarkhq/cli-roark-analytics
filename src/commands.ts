@@ -13,6 +13,7 @@ export const GROUPS: Readonly<Record<string, string>> = {
   agent: 'Manage agents',
   'agent autoimprove-suite': 'Read agent autoimprove suite',
   'agent conversation': 'Manage agent conversation',
+  'agent device-tool-list': 'Manage agent device tool lists',
   'agent draft': 'Manage agent drafts',
   'agent endpoint': 'Manage agent endpoints',
   'agent option': 'Read agent options',
@@ -371,7 +372,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "Set up the agent's tests once it is created. Off by default. With `provider: roark` the tests run by voice, so an agent that takes only chats is refused with 400. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. It needs the 'simulation:create' and 'metric:create' permissions. For a key without them, a connected agent is created without its tests and `provider: roark` is refused with 403.",
+          "Set up the agent's tests once it is created. Off by default. With `provider: roark` the tests run by voice, so an agent that takes only chats is refused with 400. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so no call minutes are charged. Writing the tests uses a small amount of credit. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. It needs the 'simulation:create' and 'metric:create' permissions. For a key without them, a connected agent is created without its tests and `provider: roark` is refused with 403.",
         valueKind: 'boolean',
         repeatable: false,
       },
@@ -660,7 +661,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". Replaces every entry; null clears them all.',
+          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.type`: GPT Realtime: How it decides. `pauses` is "By pauses", `meaning` is "By meaning". Left out, it is "pauses". Settings of another way than the one chosen are refused, so take them out when changing it. `openaiRealtime.stopSecs`: GPT Realtime: Pause before replying. Only accepted when `openaiRealtime.type` is "pauses" or left out. The quiet that must pass before the agent may reply. 0.2 to 2 seconds. Left out, it is 0.5. `openaiRealtime.speechLevel`: GPT Realtime: Sound level that counts as speech. Only accepted when `openaiRealtime.type` is "pauses" or left out. From 0 to 1. Raise it where there is background noise. 0 to 1. Left out, it is 0.5. `openaiRealtime.preSpeechSecs`: GPT Realtime: Sound kept before speech starts. Only accepted when `openaiRealtime.type` is "pauses" or left out. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is 0.3. `openaiRealtime.speechEagerness`: GPT Realtime: Response timing. Only accepted when `openaiRealtime.type` is "meaning". How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.noiseFilter`: GPT Realtime: Noise filter. Cleans the caller\'s audio before the model hears it. "none" is Off: The model hears the caller as they are. "near" is Close microphone: For a headset, or a phone held to the ear. "far" is Far microphone: For a laptop, a speakerphone or a meeting room. Left out, it is "none". `openaiRealtime.noiseFilterStrength`: GPT Realtime: Noise filter strength. From 0 to 1. Higher takes out more noise. It does nothing while the filter is off. 0 to 1. Left out, it is 1. `geminiLive.speechEagerness`: Gemini Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "high". `geminiLive.stopSecs`: Gemini Live: Pause before replying. The quiet that must pass before the agent may reply. 0.1 to 3 seconds. Left out, it is 0.8. `geminiLive.speechPickup`: Gemini Live: Picking up speech. What counts as the caller starting to speak. "easily" is Easily: Hears quiet speech, and more background sound. "clear" is Clear speech only: Ignores more background sound, and may miss quiet speech. Left out, it is "easily". `geminiLive.preSpeechSecs`: Gemini Live: Sound kept before speech starts. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is the model\'s own default. `novaSonic.speechEagerness`: Nova Sonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is the model\'s own default. `ultravox.stopSecs`: Ultravox: Pause before replying. The quiet that must pass before the agent may reply. 0.096 to 3.2 seconds. Left out, it is 0.384. `ultravox.startSecs`: Ultravox: Speech to start a turn. How long someone talks before it counts, so a cough or a noise does not. 0 to 0.96 seconds. Left out, it is 0. `ultravox.interruptMinSpeechSecs`: Ultravox: Speech needed to interrupt. How long the caller must talk over the agent. 0 to 1.92 seconds. Left out, it is 0.09. `ultravox.speechLevel`: Ultravox: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.1 to 1. Left out, it is 0.2. `rimePrism.speechEagerness`: Rime Prism: Response timing. How soon the agent starts to reply when the caller pauses. "auto" is Auto: Balanced, and waits longer with a caller who keeps going after a pause. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "auto". `rimePrism.stopSecs`: Rime Prism: Pause before replying. The quiet that must pass before the agent may reply. 0 to 5 seconds. Left out, it is the model\'s own default. `rimePrism.maxSilenceSecs`: Rime Prism: Longest pause. How long the agent waits when the caller sounds unfinished. 1 to 10 seconds. Left out, it is 5. `rimePrism.interruptMinWords`: Rime Prism: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `rimePrism.interruptPhrases`: Rime Prism: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.neverInterruptPhrases`: Rime Prism: Words that never interrupt. The agent talks through these. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.replyOpener`: Rime Prism: After an interruption. How the reply opens once the caller has stopped the agent. "none" is Straight away: Goes straight to the reply. "auto" is A short word: Opens with a word such as "Okay" or "Hmm". Left out, it is "none". `phonic.speechEagerness`: Phonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "relaxed" is Relaxed: Waits a little longer than Balanced. "measured" is Measured: Waits longer than Relaxed, and less than Patient. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. "lowest" is Very patient: Waits the longest. Left out, it is "medium". `phonic.interruptMinWords`: Phonic: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `deepgramFlux.endCertainty`: Flux: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.5 to 0.95. Left out, it is 0.7. `deepgramFlux.maxSilenceSecs`: Flux: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 10 seconds. Left out, it is 5. `speechmaticsAgent.stopSecs`: Linden 1: Pause before replying. The quiet that must pass before the agent may reply. 0.2 to 3 seconds. Left out, it is 0.2. `soniox.endReadiness`: Soniox v6: Readiness to end a turn. Above 0 replies sooner. Below 0 waits longer for callers who pause. -1 to 1. Left out, it is 0. `soniox.maxSilenceSecs`: Soniox v6: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 3 seconds. Left out, it is 2. `soniox.endSooner`: Soniox v6: End the turn sooner. Saves time on the last words, so more of them may be misheard. It works against a readiness below 0. "none" is No: Takes the usual time over the last words. "little" is A little: Replies a little sooner. A few more words may be misheard. "more" is More: Replies sooner. More words may be misheard. "most" is Most: Replies as soon as it can. The most words may be misheard. Left out, it is "none". `aircaps.speechEagerness`: AirCaps Live-1: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `aircaps.endCertainty`: AirCaps Live-1: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.2 to 0.9. Left out, it is the model\'s own default. `aircaps.stopSecs`: AirCaps Live-1: Pause before replying. The quiet that must pass before the agent may reply. 0 to 1 second. Left out, it is the model\'s own default. `aircaps.maxSilenceSecs`: AirCaps Live-1: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 5 seconds. Left out, it is 2.56. `aircaps.speechLevel`: AirCaps Live-1: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.3 to 0.9. Left out, it is the model\'s own default. Replaces every entry; null clears them all.',
         valueKind: 'object',
         repeatable: false,
       },
@@ -719,6 +720,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         valueKind: 'array',
         repeatable: true,
+      },
+      {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
       },
       {
         name: 'settings.end-call-goodbye-message',
@@ -887,6 +897,115 @@ export const COMMANDS: readonly CliCommand[] = [
     requiresAuth: true,
   },
   {
+    commandPath: ['agent', 'device-tool-list', 'delete'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'delete',
+    httpMethod: 'delete',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Remove an agent's device tools",
+    description:
+      'Removes the list and returns it. Tests of the agent then run without the tools of a device. The answers written for them stay. Fails with 404 when the agent has none. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'device-tool-list', 'get'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'get',
+    httpMethod: 'get',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Get an agent's device tools",
+    description:
+      "Returns what the device the agent runs on brings to a call, as its tests have it: the tools, and what the device says about where it is. Tests use it when the agent's `deviceToolSource` is `DEVICE`, and always mock these tools. What a tool answers is a tool fixture with this agent's `agentId`. Fails with 404 when the agent has no list.",
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'device-tool-list', 'update'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'update',
+    httpMethod: 'put',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Set an agent's device tools",
+    description:
+      'Gives the agent a list, or replaces the one it has as a whole: a field you leave out is not kept. An agent has one list, whatever version is tested, so this publishes nothing. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [
+      {
+        name: 'name',
+        path: ['name'],
+        location: 'body',
+        required: false,
+        description: 'A name for the device, shown where a test used it.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'timezone',
+        path: ['timezone'],
+        location: 'body',
+        required: false,
+        description:
+          'The IANA timezone of the place. The agent is told the current time there when a test starts.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'place',
+        path: ['place'],
+        location: 'body',
+        required: false,
+        description:
+          'What a device would tell the agent about where it is, such as the rooms and what is in them, at most 8192 bytes.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'tools',
+        path: ['tools'],
+        location: 'body',
+        required: true,
+        description:
+          "The tools the device brings, at most 64, and 64 KB as JSON. A name may not be a built-in tool's, be used twice, or start with `handoff_to_`.",
+        valueKind: 'array',
+        repeatable: false,
+      },
+    ],
+    hasParams: true,
+    paramsAllOptional: false,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: true,
+    requiresAuth: true,
+  },
+  {
     commandPath: ['agent', 'draft', 'create'],
     clientProperty: 'agentDraft',
     methodName: 'create',
@@ -894,7 +1013,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Start a draft',
     description:
-      "Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open.",
+      "Opens the agent's one shared draft, a copy of the live version or of an older published version. Fails with 409 when a draft is already open. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -926,7 +1045,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Discard the draft',
-    description: 'Throws the open draft away and returns it. The live version is unchanged.',
+    description:
+      'Throws the open draft away and returns it. The live version is unchanged. Works on an agent managed by config as code too.',
     positionals: [
       {
         name: 'agent-id',
@@ -971,7 +1091,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft/publish',
     summary: 'Publish the draft',
     description:
-      'Makes the draft the live version, numbered v1, v2, ... Fails with 409 if the draft was edited after expectedRevision, if another version went live and both changed the same setting (`agent_draft_base_changed`: over the API, discard the draft and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`), or if it changes nothing; with 400 and the issues if the version cannot run.',
+      'Makes the draft the live version, numbered v1, v2, ... Fails with 409 if the draft was edited after expectedRevision, if another version went live and both changed the same setting (`agent_draft_base_changed`: over the API, discard the draft and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`), or if it changes nothing; with 400 and the issues if the version cannot run. On an agent managed by config as code, only a draft that a config apply saved and nobody edited since can be published. Any other is refused with 409 (`agent_config_managed`). When that draft needs review, bring it up to date in the Roark app or change the config and apply.',
     positionals: [
       {
         name: 'agent-id',
@@ -1013,7 +1133,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/draft',
     summary: 'Edit the draft',
     description:
-      'Changes settings on the draft. Omitted settings stay as they are. Pass the revision you read as expectedRevision to fail with 409 if anyone edited the draft since, instead of applying on top of their edit.',
+      'Changes settings on the draft. Omitted settings stay as they are. Pass the revision you read as expectedRevision to fail with 409 if anyone edited the draft since, instead of applying on top of their edit. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
     positionals: [
       {
         name: 'agent-id',
@@ -1121,7 +1241,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". Replaces every entry; null clears them all.',
+          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.type`: GPT Realtime: How it decides. `pauses` is "By pauses", `meaning` is "By meaning". Left out, it is "pauses". Settings of another way than the one chosen are refused, so take them out when changing it. `openaiRealtime.stopSecs`: GPT Realtime: Pause before replying. Only accepted when `openaiRealtime.type` is "pauses" or left out. The quiet that must pass before the agent may reply. 0.2 to 2 seconds. Left out, it is 0.5. `openaiRealtime.speechLevel`: GPT Realtime: Sound level that counts as speech. Only accepted when `openaiRealtime.type` is "pauses" or left out. From 0 to 1. Raise it where there is background noise. 0 to 1. Left out, it is 0.5. `openaiRealtime.preSpeechSecs`: GPT Realtime: Sound kept before speech starts. Only accepted when `openaiRealtime.type` is "pauses" or left out. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is 0.3. `openaiRealtime.speechEagerness`: GPT Realtime: Response timing. Only accepted when `openaiRealtime.type` is "meaning". How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.noiseFilter`: GPT Realtime: Noise filter. Cleans the caller\'s audio before the model hears it. "none" is Off: The model hears the caller as they are. "near" is Close microphone: For a headset, or a phone held to the ear. "far" is Far microphone: For a laptop, a speakerphone or a meeting room. Left out, it is "none". `openaiRealtime.noiseFilterStrength`: GPT Realtime: Noise filter strength. From 0 to 1. Higher takes out more noise. It does nothing while the filter is off. 0 to 1. Left out, it is 1. `geminiLive.speechEagerness`: Gemini Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "high". `geminiLive.stopSecs`: Gemini Live: Pause before replying. The quiet that must pass before the agent may reply. 0.1 to 3 seconds. Left out, it is 0.8. `geminiLive.speechPickup`: Gemini Live: Picking up speech. What counts as the caller starting to speak. "easily" is Easily: Hears quiet speech, and more background sound. "clear" is Clear speech only: Ignores more background sound, and may miss quiet speech. Left out, it is "easily". `geminiLive.preSpeechSecs`: Gemini Live: Sound kept before speech starts. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is the model\'s own default. `novaSonic.speechEagerness`: Nova Sonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is the model\'s own default. `ultravox.stopSecs`: Ultravox: Pause before replying. The quiet that must pass before the agent may reply. 0.096 to 3.2 seconds. Left out, it is 0.384. `ultravox.startSecs`: Ultravox: Speech to start a turn. How long someone talks before it counts, so a cough or a noise does not. 0 to 0.96 seconds. Left out, it is 0. `ultravox.interruptMinSpeechSecs`: Ultravox: Speech needed to interrupt. How long the caller must talk over the agent. 0 to 1.92 seconds. Left out, it is 0.09. `ultravox.speechLevel`: Ultravox: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.1 to 1. Left out, it is 0.2. `rimePrism.speechEagerness`: Rime Prism: Response timing. How soon the agent starts to reply when the caller pauses. "auto" is Auto: Balanced, and waits longer with a caller who keeps going after a pause. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "auto". `rimePrism.stopSecs`: Rime Prism: Pause before replying. The quiet that must pass before the agent may reply. 0 to 5 seconds. Left out, it is the model\'s own default. `rimePrism.maxSilenceSecs`: Rime Prism: Longest pause. How long the agent waits when the caller sounds unfinished. 1 to 10 seconds. Left out, it is 5. `rimePrism.interruptMinWords`: Rime Prism: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `rimePrism.interruptPhrases`: Rime Prism: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.neverInterruptPhrases`: Rime Prism: Words that never interrupt. The agent talks through these. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.replyOpener`: Rime Prism: After an interruption. How the reply opens once the caller has stopped the agent. "none" is Straight away: Goes straight to the reply. "auto" is A short word: Opens with a word such as "Okay" or "Hmm". Left out, it is "none". `phonic.speechEagerness`: Phonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "relaxed" is Relaxed: Waits a little longer than Balanced. "measured" is Measured: Waits longer than Relaxed, and less than Patient. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. "lowest" is Very patient: Waits the longest. Left out, it is "medium". `phonic.interruptMinWords`: Phonic: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `deepgramFlux.endCertainty`: Flux: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.5 to 0.95. Left out, it is 0.7. `deepgramFlux.maxSilenceSecs`: Flux: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 10 seconds. Left out, it is 5. `speechmaticsAgent.stopSecs`: Linden 1: Pause before replying. The quiet that must pass before the agent may reply. 0.2 to 3 seconds. Left out, it is 0.2. `soniox.endReadiness`: Soniox v6: Readiness to end a turn. Above 0 replies sooner. Below 0 waits longer for callers who pause. -1 to 1. Left out, it is 0. `soniox.maxSilenceSecs`: Soniox v6: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 3 seconds. Left out, it is 2. `soniox.endSooner`: Soniox v6: End the turn sooner. Saves time on the last words, so more of them may be misheard. It works against a readiness below 0. "none" is No: Takes the usual time over the last words. "little" is A little: Replies a little sooner. A few more words may be misheard. "more" is More: Replies sooner. More words may be misheard. "most" is Most: Replies as soon as it can. The most words may be misheard. Left out, it is "none". `aircaps.speechEagerness`: AirCaps Live-1: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `aircaps.endCertainty`: AirCaps Live-1: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.2 to 0.9. Left out, it is the model\'s own default. `aircaps.stopSecs`: AirCaps Live-1: Pause before replying. The quiet that must pass before the agent may reply. 0 to 1 second. Left out, it is the model\'s own default. `aircaps.maxSilenceSecs`: AirCaps Live-1: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 5 seconds. Left out, it is 2.56. `aircaps.speechLevel`: AirCaps Live-1: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.3 to 0.9. Left out, it is the model\'s own default. Replaces every entry; null clears them all.',
         valueKind: 'object',
         repeatable: false,
       },
@@ -1180,6 +1300,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         valueKind: 'array',
         repeatable: true,
+      },
+      {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
       },
       {
         name: 'settings.end-call-goodbye-message',
@@ -1310,7 +1439,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint',
     summary: 'Create an agent endpoint',
     description:
-      'Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed in config as code: change its phone numbers in config.',
+      'Creates a new agent endpoint for the authenticated project. Fails with 403 when the agent is managed by config as code: change its phone numbers in config.',
     positionals: [],
     flags: [
       {
@@ -1387,7 +1516,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint/{endpointId}',
     summary: 'Delete an agent endpoint',
     description:
-      'Soft-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed in config as code.',
+      'Soft-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed by config as code.',
     positionals: [
       {
         name: 'endpoint-id',
@@ -1488,7 +1617,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/endpoint/{endpointId}',
     summary: 'Update an agent endpoint',
     description:
-      'Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed in config as code (any change) or the endpoint is synced from a provider integration (a new number).',
+      'Updates an agent endpoint by its ID: its phone number, environment and outbound dial settings. Changing the phone number replaces the endpoint, so the response carries a new id: use that id from then on. Saved simulation run plans move to the new endpoint, and past conversations stay on the old one. Fails with 400 when the agent already has that number for the same direction, and with 403 when the agent is managed by config as code (any change) or the endpoint is synced from a provider integration (a new number).',
     positionals: [
       {
         name: 'endpoint-id',
@@ -1680,7 +1809,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/prompts',
     summary: "Set an agent's prompt",
     description:
-      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config-as-code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`.",
+      "Sets the agent's API-managed prompt. This is its own version history (`source: API_MANAGED`), separate from prompts observed on calls, edited in the app, or managed by config as code. Setting the same content twice is a no-op (no new version). No metric reads this prompt: it is stored and versioned for your reference. An agent Roark runs is refused with 400: change its prompt with `PUT /v1/agent/{agentId}`. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -1779,7 +1908,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}',
     summary: 'Update an agent',
     description:
-      "Changes an agent in one call: its prompt, greeting, voice, model, transcriber, language, turn taking, tools or knowledge base. Fields left out keep their values, `autoimprove` included, and a value the agent already has changes nothing, so a repeated request is safe. For an agent Roark runs, a change to its prompt, models, tools or other settings goes live as a new version within seconds, and conversations in progress finish on the version they started on. Send `saveAsDraft: true` to save it on the agent's draft instead. An open draft moves onto the new version with its own changes; when both changed the same setting, the draft is kept as it was and `update.draft` names what to review, which includes settings an earlier version changed. A person can bring that draft up to date in the Roark app; over the API, discard it and send its settings again with `saveAsDraft: true`. All of the request is saved or none of it. A field this update does not know is refused with 400. `PUT` changes only what is sent.",
+      "Changes an agent in one call: its prompt, greeting, voice, model, transcriber, language, turn taking, tools or knowledge base. Fields left out keep their values, `autoimprove` included, and a value the agent already has changes nothing, so a repeated request is safe. For an agent Roark runs, a change to its prompt, models, tools or other settings goes live as a new version within seconds, and conversations in progress finish on the version they started on. Send `saveAsDraft: true` to save it on the agent's draft instead. An open draft moves onto the new version with its own changes; when both changed the same setting, the draft is kept as it was and `update.draft` names what to review, which includes settings an earlier version changed. A person can bring that draft up to date in the Roark app; over the API, discard it and send its settings again with `saveAsDraft: true`. All of the request is saved or none of it. A field this update does not know is refused with 400. `PUT` changes only what is sent. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -1945,7 +2074,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small prompt change live, tested first unless autopilotGoLive says otherwise; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed in config, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
+          "What Roarky does by itself when it finds a serious issue with the agent. FIX_AND_GO_LIVE: Roarky starts fixes on serious issues by itself and puts a small prompt change live, tested first unless autopilotGoLive says otherwise; PREPARE: Roarky starts, writes and tests fixes by itself, and each waits for someone to apply it; OFF: no fix starts by itself, and starting one yourself still works. Only small prompt changes to an agent built on Roark, and not managed by config as code, ever go live by themselves. Null goes back to the project's default. FIX_AND_GO_LIVE is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.",
         valueKind: 'string',
         enumValues: ['FIX_AND_GO_LIVE', 'PREPARE', 'OFF'],
         repeatable: false,
@@ -1967,7 +2096,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes to an agent built on Roark and not managed in config; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
+          'How a fix that a person starts on the agent goes live. TEST_THEN_DEPLOY: the fix is tested, and goes live by itself when it passes; DEPLOY_THEN_TEST: the fix goes live as soon as it is written and is tested on the live agent, and Roarky rolls it back if the test fails; DEPLOY_SKIP_TESTS: the fix goes live as soon as it is written, with no test of its own and no test conversations used. It covers small prompt changes to an agent built on Roark and not managed by config as code; any other fix waits for someone to apply it. A fix started with an API key always waits. Null goes back to waiting for someone to apply it. Any choice is refused with 400 `autopilot_not_offered` on an agent whose fixes always wait for someone to apply them.',
         valueKind: 'string',
         enumValues: ['TEST_THEN_DEPLOY', 'DEPLOY_THEN_TEST', 'DEPLOY_SKIP_TESTS'],
         repeatable: false,
@@ -2289,7 +2418,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". Replaces every entry; null clears them all.',
+          'Settings of whoever decides when the caller has finished, one entry per detector. The entry of the one in use applies; the others are kept and used when the agent switches to them. A setting left out is not sent, and the model\'s own default applies. `roark.interruptMinSpeechSecs`: Roark\'s detector: Speech needed to interrupt. How long the caller must talk over the agent. 0.2 to 3 seconds. Left out, it is 0.2, or off when "Words needed to interrupt" is set. `roark.interruptMinWords`: Roark\'s detector: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1, or off when "Speech needed to interrupt" is set. `roark.interruptPhrases`: Roark\'s detector: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `openaiLive.speechEagerness`: GPT Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.type`: GPT Realtime: How it decides. `pauses` is "By pauses", `meaning` is "By meaning". Left out, it is "pauses". Settings of another way than the one chosen are refused, so take them out when changing it. `openaiRealtime.stopSecs`: GPT Realtime: Pause before replying. Only accepted when `openaiRealtime.type` is "pauses" or left out. The quiet that must pass before the agent may reply. 0.2 to 2 seconds. Left out, it is 0.5. `openaiRealtime.speechLevel`: GPT Realtime: Sound level that counts as speech. Only accepted when `openaiRealtime.type` is "pauses" or left out. From 0 to 1. Raise it where there is background noise. 0 to 1. Left out, it is 0.5. `openaiRealtime.preSpeechSecs`: GPT Realtime: Sound kept before speech starts. Only accepted when `openaiRealtime.type` is "pauses" or left out. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is 0.3. `openaiRealtime.speechEagerness`: GPT Realtime: Response timing. Only accepted when `openaiRealtime.type` is "meaning". How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `openaiRealtime.noiseFilter`: GPT Realtime: Noise filter. Cleans the caller\'s audio before the model hears it. "none" is Off: The model hears the caller as they are. "near" is Close microphone: For a headset, or a phone held to the ear. "far" is Far microphone: For a laptop, a speakerphone or a meeting room. Left out, it is "none". `openaiRealtime.noiseFilterStrength`: GPT Realtime: Noise filter strength. From 0 to 1. Higher takes out more noise. It does nothing while the filter is off. 0 to 1. Left out, it is 1. `geminiLive.speechEagerness`: Gemini Live: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "high". `geminiLive.stopSecs`: Gemini Live: Pause before replying. The quiet that must pass before the agent may reply. 0.1 to 3 seconds. Left out, it is 0.8. `geminiLive.speechPickup`: Gemini Live: Picking up speech. What counts as the caller starting to speak. "easily" is Easily: Hears quiet speech, and more background sound. "clear" is Clear speech only: Ignores more background sound, and may miss quiet speech. Left out, it is "easily". `geminiLive.preSpeechSecs`: Gemini Live: Sound kept before speech starts. Keeps the caller\'s first syllable from being clipped. 0 to 1 second. Left out, it is the model\'s own default. `novaSonic.speechEagerness`: Nova Sonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is the model\'s own default. `ultravox.stopSecs`: Ultravox: Pause before replying. The quiet that must pass before the agent may reply. 0.096 to 3.2 seconds. Left out, it is 0.384. `ultravox.startSecs`: Ultravox: Speech to start a turn. How long someone talks before it counts, so a cough or a noise does not. 0 to 0.96 seconds. Left out, it is 0. `ultravox.interruptMinSpeechSecs`: Ultravox: Speech needed to interrupt. How long the caller must talk over the agent. 0 to 1.92 seconds. Left out, it is 0.09. `ultravox.speechLevel`: Ultravox: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.1 to 1. Left out, it is 0.2. `rimePrism.speechEagerness`: Rime Prism: Response timing. How soon the agent starts to reply when the caller pauses. "auto" is Auto: Balanced, and waits longer with a caller who keeps going after a pause. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "auto". `rimePrism.stopSecs`: Rime Prism: Pause before replying. The quiet that must pass before the agent may reply. 0 to 5 seconds. Left out, it is the model\'s own default. `rimePrism.maxSilenceSecs`: Rime Prism: Longest pause. How long the agent waits when the caller sounds unfinished. 1 to 10 seconds. Left out, it is 5. `rimePrism.interruptMinWords`: Rime Prism: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `rimePrism.interruptPhrases`: Rime Prism: Words that always interrupt. One of these stops the agent, however short. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.neverInterruptPhrases`: Rime Prism: Words that never interrupt. The agent talks through these. Up to 100 phrases of 40 characters each. Left out, there are none. `rimePrism.replyOpener`: Rime Prism: After an interruption. How the reply opens once the caller has stopped the agent. "none" is Straight away: Goes straight to the reply. "auto" is A short word: Opens with a word such as "Okay" or "Hmm". Left out, it is "none". `phonic.speechEagerness`: Phonic: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "relaxed" is Relaxed: Waits a little longer than Balanced. "measured" is Measured: Waits longer than Relaxed, and less than Patient. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. "lowest" is Very patient: Waits the longest. Left out, it is "medium". `phonic.interruptMinWords`: Phonic: Words needed to interrupt. How many words the caller must say over the agent. 1 to 10 words. Left out, it is 1. `deepgramFlux.endCertainty`: Flux: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.5 to 0.95. Left out, it is 0.7. `deepgramFlux.maxSilenceSecs`: Flux: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 10 seconds. Left out, it is 5. `speechmaticsAgent.stopSecs`: Linden 1: Pause before replying. The quiet that must pass before the agent may reply. 0.2 to 3 seconds. Left out, it is 0.2. `soniox.endReadiness`: Soniox v6: Readiness to end a turn. Above 0 replies sooner. Below 0 waits longer for callers who pause. -1 to 1. Left out, it is 0. `soniox.maxSilenceSecs`: Soniox v6: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 3 seconds. Left out, it is 2. `soniox.endSooner`: Soniox v6: End the turn sooner. Saves time on the last words, so more of them may be misheard. It works against a readiness below 0. "none" is No: Takes the usual time over the last words. "little" is A little: Replies a little sooner. A few more words may be misheard. "more" is More: Replies sooner. More words may be misheard. "most" is Most: Replies as soon as it can. The most words may be misheard. Left out, it is "none". `aircaps.speechEagerness`: AirCaps Live-1: Response timing. How soon the agent starts to reply when the caller pauses. "high" is Quick: Replies sooner during a pause. Suits short answers, such as yes or no. "medium" is Balanced: Replies when the caller sounds done. "low" is Patient: Gives callers more time to finish, such as an order number read in groups. Left out, it is "medium". `aircaps.endCertainty`: AirCaps Live-1: Certainty before replying. How sure the model must be that the caller has finished. Higher waits longer. 0.2 to 0.9. Left out, it is the model\'s own default. `aircaps.stopSecs`: AirCaps Live-1: Pause before replying. The quiet that must pass before the agent may reply. 0 to 1 second. Left out, it is the model\'s own default. `aircaps.maxSilenceSecs`: AirCaps Live-1: Longest pause. How long the agent waits when the caller sounds unfinished. 0.5 to 5 seconds. Left out, it is 2.56. `aircaps.speechLevel`: AirCaps Live-1: Sound level that counts as speech. From 0 to 1. Raise it where there is background noise. 0.3 to 0.9. Left out, it is the model\'s own default. Replaces every entry; null clears them all.',
         valueKind: 'object',
         repeatable: false,
       },
@@ -2348,6 +2477,15 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         valueKind: 'array',
         repeatable: true,
+      },
+      {
+        name: 'settings.end-call-goodbye-mode',
+        path: ['settings', 'endCallGoodbyeMode'],
+        location: 'body',
+        required: false,
+        valueKind: 'string',
+        enumValues: ['MODEL_DECIDES', 'SPEAK_TEXT', 'SAY_NOTHING'],
+        repeatable: false,
       },
       {
         name: 'settings.end-call-goodbye-message',
@@ -2573,7 +2711,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent/{agentId}/versions/{versionId}/rollback',
     summary: 'Roll an agent back to a version',
     description:
-      "Publishes a new version, numbered after the latest, with this version's settings and makes it live. History stays append-only. An open draft moves onto the new version with its own changes. When both changed the same setting it is kept as it was and cannot be published (409 `agent_draft_base_changed`) until it is brought up to date in the Roark app. Over the API, discard it and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`. Pass `expectedLiveVersionId` to be refused (409 `agent_live_version_changed`) if another version went live since you read it.",
+      "Publishes a new version, numbered after the latest, with this version's settings and makes it live. History stays append-only. An open draft moves onto the new version with its own changes. When both changed the same setting it is kept as it was and cannot be published (409 `agent_draft_base_changed`) until it is brought up to date in the Roark app. Over the API, discard it and send its settings again with `PUT /v1/agent/{agentId}` and `saveAsDraft: true`. Pass `expectedLiveVersionId` to be refused (409 `agent_live_version_changed`) if another version went live since you read it. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.",
     positionals: [
       {
         name: 'agent-id',
@@ -2658,7 +2796,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent-config/{key}/promote',
     summary: 'Promote staging to production',
     description:
-      'Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state).',
+      'Point the production channel at the staging revision. Real traffic reads it from the next session onward; roll back by writing the prior revision id to production (the chain preserves every state). The document of an agent managed by config as code is refused with 409 (`agent_config_managed`).',
     positionals: [
       {
         name: 'key',
@@ -2774,7 +2912,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/agent-config/{key}',
     summary: 'Write a config revision',
     description:
-      'Write a new revision onto a channel. Writing production creates the key when it does not exist; writing staging stages a candidate that only Roark-recognized simulation sessions will read. Every write is a new revision; nothing is overwritten.',
+      'Write a new revision onto a channel. Writing production creates the key when it does not exist; writing staging stages a candidate that only Roark-recognized simulation sessions will read. Every write is a new revision; nothing is overwritten. The document of an agent managed by config as code is refused with 409 (`agent_config_managed`): change the agent in your config and apply.',
     positionals: [
       {
         name: 'key',
@@ -3239,7 +3377,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/promote',
     summary: 'Promote an Autoimprove job to production',
     description:
-      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up.',
+      'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up. A job on an agent managed by config as code is not promoted here: it returns a conflict with the code `agent_config_managed`. For an agent hosted on Roark, put the lines of `configChange` of the job in your config and apply, and Roark marks the job live. For any other agent, make the changes where the agent is built, then dismiss the job.',
     positionals: [
       {
         name: 'job-id',
@@ -14648,7 +14786,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/tool-fixture',
     summary: 'Set a tool fixture',
     description:
-      'Create-or-replace by scope: one fixture per (tool, argument match) project-wide, plus one per (tool, flow variant, argument match). Setting the same scope twice replaces the response, so CI can apply fixtures idempotently. During Roark test calls the tool guard answers with the fixture verbatim instead of generating a response; real callers are never affected. A variant fixture beats a project-wide one, and within a scope the fixture whose `argumentMatch` names the most arguments wins. With `responses`, the fixture answers its calls within one simulation in order.',
+      'Create-or-replace by scope: one fixture per (tool, argument match) for every test, plus one per (tool, argument match) for a flow variant, for a flow, and for an agent whose device brings the tool. Setting the same scope twice replaces the response, so CI can apply fixtures idempotently. During Roark test calls the tool answers with the fixture verbatim instead of generating a response; real callers are never affected. The narrower scope is tried first: variant, flow, agent, then the tool itself, and within a scope the fixture whose `argumentMatch` names the most arguments wins. With `responses`, the fixture answers its calls within one simulation in order. With an `outcome` other than ANSWERS the tool fails, says nothing in time, or cannot be reached. An agent hosted on Roark uses the fixtures of a tool that is mocked in tests (`inTests` on the tool).',
     positionals: [],
     flags: [
       {
@@ -14666,7 +14804,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'The exact JSON to return: on every call, or after `responses` is used up. Defaults to the last of `responses`. One of the two is required.',
+          'The exact JSON to return: on every call, or after `responses` is used up. Defaults to the last of `responses`. One of the two is required, unless `outcome` is something other than ANSWERS: then neither is allowed.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -14696,7 +14834,47 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Pin the fixture to one flow variant (scenario). Omit for a project-wide fixture. A variant-pinned fixture beats the project-wide one.',
+          'Pin the fixture to one flow variant (scenario). Set at most one of `customerFlowVariantId`, `customerFlowId` and `agentId`; with none of them it answers in every test. The narrower one is tried first: variant, flow, agent, then the tool itself.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'customer-flow-id',
+        path: ['customerFlowId'],
+        location: 'body',
+        required: false,
+        description:
+          'Answer in every variant of one flow. An agent hosted on Roark never really calls a tool the flow has an answer for, whatever the tool does in other tests.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'agent-id',
+        path: ['agentId'],
+        location: 'body',
+        required: false,
+        description:
+          'Answer for a tool the device of this agent brings (see `/v1/agent/{agentId}/device-tool-list`). `toolName` is the name the device sends.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'outcome',
+        path: ['outcome'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does with a call: `ANSWERS` gives the response, `FAILS` says that it failed, with `message`, `NO_ANSWER` says nothing until its time is up, and `NOT_CONNECTED` cannot be reached.',
+        valueKind: 'string',
+        enumValues: ['ANSWERS', 'FAILS', 'NO_ANSWER', 'NOT_CONNECTED'],
+        repeatable: false,
+      },
+      {
+        name: 'message',
+        path: ['message'],
+        location: 'body',
+        required: false,
+        description: 'Why the tool failed, as the agent is told. Only with the outcome FAILS.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -14733,7 +14911,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/simulation/tool-fixture/{fixtureId}',
     summary: 'Delete a tool fixture',
-    description: 'The tool goes back to scenario-aware generated responses in test calls.',
+    description:
+      "The tool goes back to its other fixtures in test calls. With none left, an agent you host gets scenario-aware generated responses, and a mocked tool of an agent hosted on Roark answers 'Done.'.",
     positionals: [
       {
         name: 'fixture-id',
@@ -14783,7 +14962,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/tool-fixture/{fixtureId}',
     summary: 'Update a tool fixture',
     description:
-      'Change the response, the answers in order, the description, or the enabled state of an existing fixture.',
+      'Change the response, the answers in order, the outcome and its message, the description, or the enabled state of an existing fixture.',
     positionals: [
       {
         name: 'fixture-id',
@@ -14806,6 +14985,26 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         description: 'Answers in order; null removes them so `response` answers every call.',
         valueKind: 'array',
+        repeatable: false,
+      },
+      {
+        name: 'outcome',
+        path: ['outcome'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does with a call: `ANSWERS` gives the response, `FAILS` says that it failed, with `message`, `NO_ANSWER` says nothing until its time is up, and `NOT_CONNECTED` cannot be reached.',
+        valueKind: 'string',
+        enumValues: ['ANSWERS', 'FAILS', 'NO_ANSWER', 'NOT_CONNECTED'],
+        repeatable: false,
+      },
+      {
+        name: 'message',
+        path: ['message'],
+        location: 'body',
+        required: false,
+        description: 'Why the tool failed, as the agent is told. Only with the outcome FAILS.',
+        valueKind: 'string',
         repeatable: false,
       },
       {
@@ -15085,6 +15284,17 @@ export const COMMANDS: readonly CliCommand[] = [
         valueKind: 'object',
         repeatable: false,
       },
+      {
+        name: 'in-tests',
+        path: ['inTests'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice.',
+        valueKind: 'string',
+        enumValues: ['REAL', 'MOCK'],
+        repeatable: false,
+      },
     ],
     hasParams: true,
     paramsAllOptional: false,
@@ -15184,7 +15394,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool/{toolId}',
     summary: 'Update a tool',
     description:
-      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
+      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. Only `inTests` stays as it is when left out: it is not part of a version. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
     positionals: [
       {
         name: 'tool-id',
@@ -15432,6 +15642,17 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'in-tests',
+        path: ['inTests'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice.',
+        valueKind: 'string',
+        enumValues: ['REAL', 'MOCK'],
         repeatable: false,
       },
     ],

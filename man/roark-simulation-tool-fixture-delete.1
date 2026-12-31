@@ -6,7 +6,7 @@ roark\-simulation\-tool\-fixture\-delete \- Delete a tool fixture
 .B roark simulation tool\-fixture delete
 \fIfixture\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-The tool goes back to scenario\-aware generated responses in test calls.
+The tool goes back to its other fixtures in test calls. With none left, an agent you host gets scenario\-aware generated responses, and a mocked tool of an agent hosted on Roark answers 'Done.'.
 .SH "API"
 DELETE /v1/simulation/tool\-fixture/{fixtureId}
 .SH "ARGUMENTS"

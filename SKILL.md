@@ -57,6 +57,9 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark agent conversation create <agent-id> --data '{...}'` - Start a conversation with an agent
 - `roark agent create --name <value> --endpoint.direction <value> --tts.provider <value> --tts.voice-id <value> --stt.provider <value> --stt.model <value> --llm.provider <value> --llm.model <value>` - Create an agent
 - `roark agent delete <agent-id>` - Delete an agent
+- `roark agent device-tool-list delete <agent-id>` - Remove an agent's device tools
+- `roark agent device-tool-list get <agent-id>` - Get an agent's device tools
+- `roark agent device-tool-list update <agent-id> --tools <value>` - Set an agent's device tools
 - `roark agent draft create <agent-id>` - Start a draft
 - `roark agent draft delete <agent-id>` - Discard the draft
 - `roark agent draft get <agent-id>` - Get an agent's draft

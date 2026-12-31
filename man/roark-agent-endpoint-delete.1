@@ -6,7 +6,7 @@ roark\-agent\-endpoint\-delete \- Delete an agent endpoint
 .B roark agent endpoint delete
 \fIendpoint\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Soft\-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed in config as code.
+Soft\-deletes an agent endpoint by its ID. Past conversations keep it, and new ones are no longer matched to it. Fails with 409 while saved simulation run plans use the endpoint; the error names them. Remove the endpoint from those plans first. Fails with 403 when the agent is managed by config as code.
 .SH "API"
 DELETE /v1/agent/endpoint/{endpointId}
 .SH "ARGUMENTS"
