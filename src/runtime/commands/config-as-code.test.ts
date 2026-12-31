@@ -166,6 +166,15 @@ describe('config apply says where it ran', () => {
     git('remote', 'add', 'origin', 'https://someone:s3cret@github.com/acme/voice-agents.git');
     return dir;
   };
+  const applyIn = async (folder: string, path: string): Promise<number> => {
+    const cwd = process.cwd();
+    process.chdir(folder);
+    try {
+      return await cli('apply', path, '--yes');
+    } finally {
+      process.chdir(cwd);
+    }
+  };
   const sourcesSent = () => requests.map(({ path, body }) => [path, body['source']]);
   const agents = [{ name: 'frontdesk', file: 'frontdesk.yaml' }];
   const variables = ['GITHUB_ACTIONS', 'GITHUB_REPOSITORY'].map((name) => [name, process.env[name]] as const);
@@ -199,13 +208,7 @@ describe('config apply says where it ran', () => {
     const top = checkout();
     mkdirSync(join(top, 'config/roark'), { recursive: true });
     writeFileSync(join(top, 'config/roark/night.yaml'), 'kind: agent\nname: night\nprompt: Be quiet.\n');
-    const cwd = process.cwd();
-    process.chdir(join(top, 'config'));
-    try {
-      expect(await cli('apply', './roark', '--yes')).toBe(EXIT.ok);
-    } finally {
-      process.chdir(cwd);
-    }
+    expect(await applyIn(join(top, 'config'), './roark')).toBe(EXIT.ok);
     expect(requests[1]?.body['source']).toMatchObject({
       root: 'config/roark',
       agents: [{ name: 'night', file: 'config/roark/night.yaml' }],
@@ -221,11 +224,12 @@ describe('config apply says where it ran', () => {
     const file = configModule(false);
     const dir = dirname(file);
     execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: dir, stdio: 'ignore' });
-    expect(await cli('apply', file, '--yes')).toBe(EXIT.ok);
+    mkdirSync(join(dir, 'scripts'));
+    expect(await applyIn(join(dir, 'scripts'), '../roark.config.ts')).toBe(EXIT.ok);
     expect(requests[1]?.body['source']).toEqual({
       branch: 'main',
       origin: 'GIT',
-      root: '',
+      root: 'scripts',
       agents: [{ name: 'frontdesk', file: 'roark.config.ts' }],
     });
     const odd = join(dir, 'odd.config.ts');

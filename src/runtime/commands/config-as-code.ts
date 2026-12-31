@@ -190,9 +190,9 @@ export const registerConfigAsCodeCommands = (
         `  ${binaryName} config apply roark.config.ts`,
         `  ${binaryName} config apply ./roark --save-as-draft   # review and publish the agents in Roark`,
         '',
-        'An apply tells Roark the repository, branch and commit it ran from, the config folder and the file of',
-        "each agent: from a GitHub Actions run's variables, else from git. Without either it sends none of that.",
-        'It never sends the sign-in of a remote, or a path outside the repository.',
+        'An apply tells Roark the repository, branch and commit it ran from, the folder the paths in the config',
+        "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
+        'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {

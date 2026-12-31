@@ -331,8 +331,21 @@ describe('configSourceOf, for a TypeScript config', () => {
     configSourceOf({
       readFrom: join(root, FILE),
       agents: [{ name: 'lobby', file: join(root, FILE) }],
+      runFolder: root,
       env: {},
     });
+
+  it('names the folder it runs in, which its paths are read from, and not the folder of the file', async () => {
+    const root = repository();
+    writeFiles(root, { 'config/roark.config.ts': 'export default []\n' });
+    const ranIn = (runFolder: string) =>
+      configSourceOf({ readFrom: join(root, 'config', FILE), agents: [], runFolder, env: {} });
+    expect(await ranIn(root)).toMatchObject({ root: '' });
+    expect(await ranIn(join(root, 'config'))).toMatchObject({ root: 'config' });
+    const outside = await ranIn(scratch());
+    expect(outside).toMatchObject({ origin: 'GIT' });
+    expect(outside).not.toHaveProperty('root');
+  });
 
   it('counts a change to a file it can import from a folder above it', async () => {
     const root = repository();

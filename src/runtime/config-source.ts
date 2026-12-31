@@ -1,5 +1,6 @@
 /**
- * Where an apply runs: the repository, branch and commit, the config folder, and the file of each agent.
+ * Where an apply runs: the repository, branch and commit, the folder it reads paths from, and the file of
+ * each agent.
  *
  * Roark shows it on the agent's page and names the file when it hands out lines for the config. In a
  * GitHub Actions run it comes from the run's variables, as the checkout there is often on no branch;
@@ -36,7 +37,10 @@ export interface ConfigSource {
   branch?: string;
   commitSha?: string;
   origin?: 'GITHUB_ACTIONS' | 'GIT';
-  /** The config folder, from the top of the repository. Empty when it is the top itself. */
+  /**
+   * The folder the paths in the config are read from, from the top of the repository: the config folder, or
+   * the one a TypeScript config runs in. Empty when it is the top itself.
+   */
   root?: string;
   /** With paths from the top of the repository. */
   agents?: AgentPlace[];
@@ -289,9 +293,11 @@ const isCommitted = async (
 const readSource = async (
   readFrom: string,
   agents: AgentPlace[],
+  runFolder: string,
   env: NodeJS.ProcessEnv,
 ): Promise<ConfigSource | undefined> => {
-  const folder = (await stat(readFrom)).isDirectory() ? readFrom : dirname(readFrom);
+  const isFolder = (await stat(readFrom)).isDirectory();
+  const folder = isFolder ? readFrom : dirname(readFrom);
   const gitTop = await git(folder, ['rev-parse', '--show-toplevel']);
   const top = gitTop || env['GITHUB_WORKSPACE'];
   const topPath = top ? await realpath(top) : undefined;
@@ -306,7 +312,7 @@ const readSource = async (
     !gitTop ||
     commitSha === undefined ||
     (await isCommitted(await realpath(gitTop), folder, readFrom, agents));
-  const root = topPath === undefined ? undefined : await pathInRepository(topPath, folder);
+  const root = topPath === undefined ? undefined : await pathInRepository(topPath, isFolder ? folder : runFolder);
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),
@@ -329,6 +335,7 @@ export const configSourceOf = async ({
   readFrom,
   agents,
   repository,
+  runFolder = process.cwd(),
   env = process.env,
 }: {
   /** The config folder, or the TypeScript config file. */
@@ -336,8 +343,10 @@ export const configSourceOf = async ({
   agents: AgentPlace[];
   /** The repository a person named, over the one that is found. */
   repository?: string | undefined;
+  /** The folder the apply runs in. */
+  runFolder?: string;
   env?: NodeJS.ProcessEnv;
 }): Promise<ConfigSource | undefined> => {
-  const source = await readSource(readFrom, agents, env).catch(() => undefined);
+  const source = await readSource(readFrom, agents, runFolder, env).catch(() => undefined);
   return repository === undefined ? source : inRepository(source, repository);
 };
