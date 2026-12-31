@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.149.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.148.0...v0.149.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** cli update ([#369](https://github.com/roarkhq/cli-roark-analytics/issues/369)) ([a6158d9](https://github.com/roarkhq/cli-roark-analytics/commit/a6158d95c2745638532ff98703d114b63010058f))
+
 ## [0.148.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.147.1...v0.148.0) (2026-12-31)
 
 
