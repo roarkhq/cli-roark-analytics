@@ -372,7 +372,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          "Set up the agent's tests once it is created. Off by default. With `provider: roark` the tests run by voice, so an agent that takes only chats is refused with 400. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so nothing is billed per minute. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. It needs the 'simulation:create' and 'metric:create' permissions. For a key without them, a connected agent is created without its tests and `provider: roark` is refused with 403.",
+          "Set up the agent's tests once it is created. Off by default. With `provider: roark` the tests run by voice, so an agent that takes only chats is refused with 400. Roark reads the agent's prompt, description and website and writes flows, checks and a run plan, usually within a few minutes. It places no calls to the agent, so no call minutes are charged. Writing the tests uses a small amount of credit. To have Roark call the agent to explore it afterwards, request a resource generation (POST /v1/simulation/generations/resources) with explore enabled. It needs the 'simulation:create' and 'metric:create' permissions. For a key without them, a connected agent is created without its tests and `provider: roark` is refused with 403.",
         valueKind: 'boolean',
         repeatable: false,
       },
