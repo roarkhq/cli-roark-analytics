@@ -6,7 +6,7 @@ roark\-simulation\-tool\-fixture\-update \- Update a tool fixture
 .B roark simulation tool\-fixture update
 \fIfixture\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Change the response, the answers in order, the description, or the enabled state of an existing fixture.
+Change the response, the answers in order, the outcome and its message, the description, or the enabled state of an existing fixture.
 .SH "API"
 PUT /v1/simulation/tool\-fixture/{fixtureId}
 .SH "ARGUMENTS"
@@ -20,6 +20,12 @@ Optional.
 .TP
 \fB\-\-responses\fR \fI<value>\fR
 Answers in order; null removes them so `response` answers every call. Optional.
+.TP
+\fB\-\-outcome\fR \fI<value>\fR
+What the tool does with a call: `ANSWERS` gives the response, `FAILS` says that it failed, with `message`, `NO_ANSWER` says nothing until its time is up, and `NOT_CONNECTED` cannot be reached. One of: ANSWERS, FAILS, NO_ANSWER, NOT_CONNECTED. Optional.
+.TP
+\fB\-\-message\fR \fI<value>\fR
+Why the tool failed, as the agent is told. Only with the outcome FAILS. Optional.
 .TP
 \fB\-\-description\fR \fI<value>\fR
 Optional.

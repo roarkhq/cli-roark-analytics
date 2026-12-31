@@ -13,6 +13,7 @@ export const GROUPS: Readonly<Record<string, string>> = {
   agent: 'Manage agents',
   'agent autoimprove-suite': 'Read agent autoimprove suite',
   'agent conversation': 'Manage agent conversation',
+  'agent device-tool-list': 'Manage agent device tool lists',
   'agent draft': 'Manage agent drafts',
   'agent endpoint': 'Manage agent endpoints',
   'agent option': 'Read agent options',
@@ -893,6 +894,115 @@ export const COMMANDS: readonly CliCommand[] = [
     bodyOpaque: false,
     bodyVariants: [],
     acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'device-tool-list', 'delete'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'delete',
+    httpMethod: 'delete',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Remove an agent's device tools",
+    description:
+      'Removes the list and returns it. Tests of the agent then run without the tools of a device. The answers written for them stay. Fails with 404 when the agent has none. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'device-tool-list', 'get'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'get',
+    httpMethod: 'get',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Get an agent's device tools",
+    description:
+      "Returns what the device the agent runs on brings to a call, as its tests have it: the tools, and what the device says about where it is. Tests use it when the agent's `deviceToolSource` is `DEVICE`, and always mock these tools. What a tool answers is a tool fixture with this agent's `agentId`. Fails with 404 when the agent has no list.",
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['agent', 'device-tool-list', 'update'],
+    clientProperty: 'agentDeviceToolList',
+    methodName: 'update',
+    httpMethod: 'put',
+    httpPath: '/v1/agent/{agentId}/device-tool-list',
+    summary: "Set an agent's device tools",
+    description:
+      'Gives the agent a list, or replaces the one it has as a whole: a field you leave out is not kept. An agent has one list, whatever version is tested, so this publishes nothing. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.',
+    positionals: [
+      {
+        name: 'agent-id',
+        paramKey: 'agentId',
+      },
+    ],
+    flags: [
+      {
+        name: 'name',
+        path: ['name'],
+        location: 'body',
+        required: false,
+        description: 'A name for the device, shown where a test used it.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'timezone',
+        path: ['timezone'],
+        location: 'body',
+        required: false,
+        description:
+          'The IANA timezone of the place. The agent is told the current time there when a test starts.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'place',
+        path: ['place'],
+        location: 'body',
+        required: false,
+        description:
+          'What a device would tell the agent about where it is, such as the rooms and what is in them, at most 8192 bytes.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'tools',
+        path: ['tools'],
+        location: 'body',
+        required: true,
+        description:
+          "The tools the device brings, at most 64, and 64 KB as JSON. A name may not be a built-in tool's, be used twice, or start with `handoff_to_`.",
+        valueKind: 'array',
+        repeatable: false,
+      },
+    ],
+    hasParams: true,
+    paramsAllOptional: false,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: true,
     requiresAuth: true,
   },
   {
@@ -14676,7 +14786,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/tool-fixture',
     summary: 'Set a tool fixture',
     description:
-      'Create-or-replace by scope: one fixture per (tool, argument match) project-wide, plus one per (tool, flow variant, argument match). Setting the same scope twice replaces the response, so CI can apply fixtures idempotently. During Roark test calls the tool guard answers with the fixture verbatim instead of generating a response; real callers are never affected. A variant fixture beats a project-wide one, and within a scope the fixture whose `argumentMatch` names the most arguments wins. With `responses`, the fixture answers its calls within one simulation in order.',
+      'Create-or-replace by scope: one fixture per (tool, argument match) for every test, plus one per (tool, argument match) for a flow variant, for a flow, and for an agent whose device brings the tool. Setting the same scope twice replaces the response, so CI can apply fixtures idempotently. During Roark test calls the tool answers with the fixture verbatim instead of generating a response; real callers are never affected. The narrower scope is tried first: variant, flow, agent, then the tool itself, and within a scope the fixture whose `argumentMatch` names the most arguments wins. With `responses`, the fixture answers its calls within one simulation in order. With an `outcome` other than ANSWERS the tool fails, says nothing in time, or cannot be reached. An agent hosted on Roark uses the fixtures of a tool that is mocked in tests (`inTests` on the tool).',
     positionals: [],
     flags: [
       {
@@ -14694,7 +14804,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'The exact JSON to return: on every call, or after `responses` is used up. Defaults to the last of `responses`. One of the two is required.',
+          'The exact JSON to return: on every call, or after `responses` is used up. Defaults to the last of `responses`. One of the two is required, unless `outcome` is something other than ANSWERS: then neither is allowed.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -14724,7 +14834,47 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'Pin the fixture to one flow variant (scenario). Omit for a project-wide fixture. A variant-pinned fixture beats the project-wide one.',
+          'Pin the fixture to one flow variant (scenario). Set at most one of `customerFlowVariantId`, `customerFlowId` and `agentId`; with none of them it answers in every test. The narrower one is tried first: variant, flow, agent, then the tool itself.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'customer-flow-id',
+        path: ['customerFlowId'],
+        location: 'body',
+        required: false,
+        description:
+          'Answer in every variant of one flow. An agent hosted on Roark never really calls a tool the flow has an answer for, whatever the tool does in other tests.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'agent-id',
+        path: ['agentId'],
+        location: 'body',
+        required: false,
+        description:
+          'Answer for a tool the device of this agent brings (see `/v1/agent/{agentId}/device-tool-list`). `toolName` is the name the device sends.',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
+        name: 'outcome',
+        path: ['outcome'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does with a call: `ANSWERS` gives the response, `FAILS` says that it failed, with `message`, `NO_ANSWER` says nothing until its time is up, and `NOT_CONNECTED` cannot be reached.',
+        valueKind: 'string',
+        enumValues: ['ANSWERS', 'FAILS', 'NO_ANSWER', 'NOT_CONNECTED'],
+        repeatable: false,
+      },
+      {
+        name: 'message',
+        path: ['message'],
+        location: 'body',
+        required: false,
+        description: 'Why the tool failed, as the agent is told. Only with the outcome FAILS.',
         valueKind: 'string',
         repeatable: false,
       },
@@ -14761,7 +14911,8 @@ export const COMMANDS: readonly CliCommand[] = [
     httpMethod: 'delete',
     httpPath: '/v1/simulation/tool-fixture/{fixtureId}',
     summary: 'Delete a tool fixture',
-    description: 'The tool goes back to scenario-aware generated responses in test calls.',
+    description:
+      "The tool goes back to its other fixtures in test calls. With none left, an agent you host gets scenario-aware generated responses, and a mocked tool of an agent hosted on Roark answers 'Done.'.",
     positionals: [
       {
         name: 'fixture-id',
@@ -14811,7 +14962,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/simulation/tool-fixture/{fixtureId}',
     summary: 'Update a tool fixture',
     description:
-      'Change the response, the answers in order, the description, or the enabled state of an existing fixture.',
+      'Change the response, the answers in order, the outcome and its message, the description, or the enabled state of an existing fixture.',
     positionals: [
       {
         name: 'fixture-id',
@@ -14834,6 +14985,26 @@ export const COMMANDS: readonly CliCommand[] = [
         required: false,
         description: 'Answers in order; null removes them so `response` answers every call.',
         valueKind: 'array',
+        repeatable: false,
+      },
+      {
+        name: 'outcome',
+        path: ['outcome'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does with a call: `ANSWERS` gives the response, `FAILS` says that it failed, with `message`, `NO_ANSWER` says nothing until its time is up, and `NOT_CONNECTED` cannot be reached.',
+        valueKind: 'string',
+        enumValues: ['ANSWERS', 'FAILS', 'NO_ANSWER', 'NOT_CONNECTED'],
+        repeatable: false,
+      },
+      {
+        name: 'message',
+        path: ['message'],
+        location: 'body',
+        required: false,
+        description: 'Why the tool failed, as the agent is told. Only with the outcome FAILS.',
+        valueKind: 'string',
         repeatable: false,
       },
       {
@@ -15113,6 +15284,17 @@ export const COMMANDS: readonly CliCommand[] = [
         valueKind: 'object',
         repeatable: false,
       },
+      {
+        name: 'in-tests',
+        path: ['inTests'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice.',
+        valueKind: 'string',
+        enumValues: ['REAL', 'MOCK'],
+        repeatable: false,
+      },
     ],
     hasParams: true,
     paramsAllOptional: false,
@@ -15212,7 +15394,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/tool/{toolId}',
     summary: 'Update a tool',
     description:
-      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
+      'Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. Only `inTests` stays as it is when left out: it is not part of a version. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config-as-code returns 409.',
     positionals: [
       {
         name: 'tool-id',
@@ -15460,6 +15642,17 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         valueKind: 'object',
+        repeatable: false,
+      },
+      {
+        name: 'in-tests',
+        path: ['inTests'],
+        location: 'body',
+        required: false,
+        description:
+          'What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice.',
+        valueKind: 'string',
+        enumValues: ['REAL', 'MOCK'],
         repeatable: false,
       },
     ],

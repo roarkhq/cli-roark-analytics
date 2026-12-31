@@ -6,7 +6,7 @@ roark\-tool\-update \- Update a tool
 .B roark tool update
 \fItool\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project\-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config\-as\-code returns 409.
+Replaces the tool: its name, scope, inputs, description, grading hints, runtime, calendar, MCP tool, transfer and device. A field left out is cleared, so omitting agentId makes the tool project\-wide and omitting calendar, mcp, transfer or device makes it an ordinary tool. Only `inTests` stays as it is when left out: it is not part of a version. A change declares a new version; agent versions pinned to an older one keep it. A tool managed by config\-as\-code returns 409.
 .SH "API"
 PUT /v1/tool/{toolId}
 .SH "ARGUMENTS"
@@ -101,6 +101,9 @@ Optional.
 .TP
 \fB\-\-device.messages\fR \fI<value>\fR
 Optional.
+.TP
+\fB\-\-in\-tests\fR \fI<value>\fR
+What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice. One of: REAL, MOCK. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR

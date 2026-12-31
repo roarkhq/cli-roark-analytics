@@ -1,0 +1,106 @@
+.\" File generated from our OpenAPI spec by app-agent-codegen. Do not edit.
+.TH "ROARK\-AGENT\-DEVICE\-TOOL\-LIST\-UPDATE" "1" "" "roark-agent-device-tool-list-update" "Roark Analytics API Manual"
+.SH "NAME"
+roark\-agent\-device\-tool\-list\-update \- Set an agent's device tools
+.SH "SYNOPSIS"
+.B roark agent device\-tool\-list update
+\fIagent\-id\fR [\fIoptions\fR]
+.SH "DESCRIPTION"
+Gives the agent a list, or replaces the one it has as a whole: a field you leave out is not kept. An agent has one list, whatever version is tested, so this publishes nothing. An agent managed by config as code is refused with 409 (`agent_config_managed`): change it in your config and apply.
+.SH "API"
+PUT /v1/agent/{agentId}/device\-tool\-list
+.SH "ARGUMENTS"
+.TP
+\fIagent\-id\fR
+The agent\-id.
+.SH "OPTIONS"
+.TP
+\fB\-\-name\fR \fI<value>\fR
+A name for the device, shown where a test used it. Optional.
+.TP
+\fB\-\-timezone\fR \fI<value>\fR
+The IANA timezone of the place. The agent is told the current time there when a test starts. Optional.
+.TP
+\fB\-\-place\fR \fI<value>\fR
+What a device would tell the agent about where it is, such as the rooms and what is in them, at most 8192 bytes. Optional.
+.TP
+\fB\-\-tools\fR \fI<value>\fR
+The tools the device brings, at most 64, and 64 KB as JSON. A name may not be a built\-in tool's, be used twice, or start with `handoff_to_`. Required.
+.SH "GLOBAL OPTIONS"
+.TP
+\fB\-\-data\fR \fI<json>\fR
+Request body as JSON, or @file to read one (@\- for stdin).
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Skip confirmation prompts.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; fail instead.
+.TP
+\fB\-\-base\-url\fR \fI<url>\fR
+API base URL.
+.TP
+\fB\-\-token\fR \fI<token>\fR
+Bearer token. Prefer ROARK_API_BEARER_TOKEN or the stored credential.
+.TP
+\fB\-\-timeout\fR \fI<ms>\fR
+Request timeout in milliseconds.
+.TP
+\fB\-\-max\-retries\fR \fI<count>\fR
+Retries for retryable failures.
+.TP
+\fB\-\-format\fR \fI<format>\fR
+Output format: auto, json, jsonl, plain.
+.TP
+\fB\-\-json\fR
+Shorthand for \-\-format json.
+.TP
+\fB\-\-no\-color\fR
+Disable colour.
+.TP
+\fB\-q\fR, \fB\-\-quiet\fR
+Suppress non\-essential output.
+.TP
+\fB\-\-allow\-project\-base\-url\fR
+Send the stored credential to a base URL set by a project .roark.json. Refused by default.
+.SH "EXAMPLES"
+.PP
+.RS 4
+.nf
+roark agent device\-tool\-list update <agent\-id> \-\-tools <value>
+.fi
+.RE
+.SH "ENVIRONMENT"
+.TP
+\fBROARK_API_BEARER_TOKEN\fR
+Bearer token used when \-\-token is not given.
+.TP
+\fBROARK_BASE_URL\fR
+API base URL.
+.TP
+\fBROARK_ALLOW_PROJECT_BASE_URL\fR
+Trusts a base URL set by a project .roark.json, like \-\-allow\-project\-base\-url.
+.TP
+\fBNO_COLOR\fR
+Disables colour when set to any value.
+.SH "EXIT STATUS"
+.TP
+\fB0\fR
+The command succeeded.
+.TP
+\fB1\fR
+The API rejected the request.
+.TP
+\fB2\fR
+The command line was wrong.
+.TP
+\fB3\fR
+No credential, or the credential was refused.
+.TP
+\fB4\fR
+The addressed resource does not exist.
+.TP
+\fB5\fR
+The request never completed: connection, timeout, or abort.
+.SH "SEE ALSO"
+.BR roark (1)
