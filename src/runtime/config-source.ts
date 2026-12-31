@@ -312,7 +312,8 @@ const readSource = async (
     !gitTop ||
     commitSha === undefined ||
     (await isCommitted(await realpath(gitTop), folder, readFrom, agents));
-  const root = topPath === undefined ? undefined : await pathInRepository(topPath, isFolder ? folder : runFolder);
+  const root =
+    topPath === undefined ? undefined : await pathInRepository(topPath, isFolder ? folder : runFolder);
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),
