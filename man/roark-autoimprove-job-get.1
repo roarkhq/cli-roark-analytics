@@ -6,7 +6,7 @@ roark\-autoimprove\-job\-get \- Get an Autoimprove job
 .B roark autoimprove job get
 \fIjob\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Fetch one job with its full worklog: every step Roark took, the validation batches with their pass\-rate movement, any question it is waiting on, and its final report once concluded. For an agent managed by config as code it also has the lines to put in the config, in `configChange`: Roark marks the job live when an apply of the config has them.
+Fetch one job with its full worklog: every step Roark took, the validation batches with their pass\-rate movement, any question it is waiting on, and its final report once concluded. For an agent managed by config as code it also has the lines to put in the config, in `configChange`: Roark marks the job live when an apply of the config has them. `pullRequest` says where the GitHub pull request with those lines stands.
 .SH "API"
 GET /v1/autoimprove/job/{jobId}
 .SH "ARGUMENTS"

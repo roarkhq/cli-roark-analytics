@@ -28,6 +28,7 @@ export const GROUPS: Readonly<Record<string, string>> = {
   autoimprove: 'Manage autoimproves',
   'autoimprove job': 'Manage autoimprove jobs',
   'autoimprove job guidance': 'Read autoimprove job guidance',
+  'autoimprove job pull-request': 'Manage autoimprove job pull request',
   benchmark: 'Read benchmarks',
   'benchmark leaderboard': 'Read benchmark leaderboard',
   'benchmark metric': 'Read benchmark metrics',
@@ -3259,7 +3260,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}/dismiss',
     summary: 'Dismiss an Autoimprove job',
     description:
-      'Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed. The job ends as DISMISSED, with who dismissed it and when. The body is optional: send a reason, a note, both or neither.',
+      'Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed. Roark closes the open pull request of the job, but a change that is already merged stays in your repository and goes live with your next config apply, unless you revert it on GitHub first. The job ends as DISMISSED, with who dismissed it and when. The body is optional: send a reason, a note, both or neither.',
     positionals: [
       {
         name: 'job-id',
@@ -3303,7 +3304,7 @@ export const COMMANDS: readonly CliCommand[] = [
     httpPath: '/v1/autoimprove/job/{jobId}',
     summary: 'Get an Autoimprove job',
     description:
-      'Fetch one job with its full worklog: every step Roark took, the validation batches with their pass-rate movement, any question it is waiting on, and its final report once concluded. For an agent managed by config as code it also has the lines to put in the config, in `configChange`: Roark marks the job live when an apply of the config has them.',
+      'Fetch one job with its full worklog: every step Roark took, the validation batches with their pass-rate movement, any question it is waiting on, and its final report once concluded. For an agent managed by config as code it also has the lines to put in the config, in `configChange`: Roark marks the job live when an apply of the config has them. `pullRequest` says where the GitHub pull request with those lines stands.',
     positionals: [
       {
         name: 'job-id',
@@ -3378,6 +3379,29 @@ export const COMMANDS: readonly CliCommand[] = [
     summary: 'Promote an Autoimprove job to production',
     description:
       'Apply the verified staging changes to the PRODUCTION agent. Only a job in AWAITING_PROMOTE can be promoted. For an agent hosted on Roark, promoting publishes the changes as a new version, which you can undo with the rollback endpoint. It returns a conflict while the agent has an open draft, or once another version went live after the job started. For any other agent, a snapshot of the production configuration is taken immediately before the write, so the promote is fully rollbackable. After the promote the staging shadow and its phone number are cleaned up. A job on an agent managed by config as code is not promoted here: it returns a conflict with the code `agent_config_managed`. For an agent hosted on Roark, put the lines of `configChange` of the job in your config and apply, and Roark marks the job live. For any other agent, make the changes where the agent is built, then dismiss the job.',
+    positionals: [
+      {
+        name: 'job-id',
+        paramKey: 'jobId',
+      },
+    ],
+    flags: [],
+    hasParams: false,
+    paramsAllOptional: true,
+    bodyOpaque: false,
+    bodyVariants: [],
+    acceptsBody: false,
+    requiresAuth: true,
+  },
+  {
+    commandPath: ['autoimprove', 'job', 'pull-request', 'create'],
+    clientProperty: 'autoimproveJob',
+    methodName: 'createPullRequest',
+    httpMethod: 'post',
+    httpPath: '/v1/autoimprove/job/{jobId}/pull-request',
+    summary: 'Open a pull request for an Autoimprove job',
+    description:
+      'Ask Roark for a GitHub pull request on the repository the agent is applied from. The agent has to be managed by config as code, and GitHub connected to the organization. For a fix that is ready after GitHub was connected, Roark opens it by itself the first time. Ask for the fixes that waited before that, and to try one again after what stood in its way is gone. Roark opens it in the background. Read `pullRequest` of the job for its number and link, or for `reasonText` when there is none. One that Roark is already opening keeps its place, and asking again does not speed it up. Roark never merges a pull request.',
     positionals: [
       {
         name: 'job-id',
@@ -4523,6 +4547,15 @@ export const COMMANDS: readonly CliCommand[] = [
         repeatable: false,
       },
       {
+        name: 'source.root',
+        path: ['source', 'root'],
+        location: 'body',
+        required: false,
+        description: 'The config folder, from the top of the repository. Empty when it is the top itself',
+        valueKind: 'string',
+        repeatable: false,
+      },
+      {
         name: 'source.agents',
         path: ['source', 'agents'],
         location: 'body',
@@ -4621,6 +4654,15 @@ export const COMMANDS: readonly CliCommand[] = [
         description: 'Whether the client read this from a GitHub Actions run or from git in the folder',
         valueKind: 'string',
         enumValues: ['GITHUB_ACTIONS', 'GIT'],
+        repeatable: false,
+      },
+      {
+        name: 'source.root',
+        path: ['source', 'root'],
+        location: 'body',
+        required: false,
+        description: 'The config folder, from the top of the repository. Empty when it is the top itself',
+        valueKind: 'string',
         repeatable: false,
       },
       {

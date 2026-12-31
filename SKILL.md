@@ -97,6 +97,7 @@ operations (`run`, `start`, `lookup`, `promote`, `replace`). There is no `post`,
 - `roark autoimprove job guidance send <job-id> --text <value>` - Guide a running Autoimprove job
 - `roark autoimprove job list` - List Autoimprove jobs
 - `roark autoimprove job promote <job-id>` - Promote an Autoimprove job to production
+- `roark autoimprove job pull-request create <job-id>` - Open a pull request for an Autoimprove job
 - `roark autoimprove job rollback <job-id>` - Roll back a promoted Autoimprove job
 - `roark benchmark leaderboard get --suite <value>` - Get the benchmark leaderboard
 - `roark benchmark metric list --suite <value>` - List benchmark metrics
