@@ -97,6 +97,9 @@ Optional.
 .TP
 \fB\-\-device.messages\fR \fI<value>\fR
 Optional.
+.TP
+\fB\-\-in\-tests\fR \fI<value>\fR
+What the tool does in tests: `REAL` really calls it, `MOCK` never does, and `null` takes the choice back. Only for a tool with `runtime` or `mcp`: a choice is refused with 400 on any other. Leave it out on an update to keep what is chosen. Leave it out on a new tool and it starts as `MOCK` when a real call could change data (`runtime.changesData`, or an `mcp` tool whose server does not say that it only reads), and with no choice otherwise, which really calls it. Send `null` to start one with no choice. One of: REAL, MOCK. Optional.
 .SH "GLOBAL OPTIONS"
 .TP
 \fB\-\-data\fR \fI<json>\fR
