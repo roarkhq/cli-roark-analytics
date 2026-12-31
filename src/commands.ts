@@ -4551,7 +4551,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['source', 'root'],
         location: 'body',
         required: false,
-        description: 'The config folder, from the top of the repository. Empty when it is the top itself',
+        description:
+          'The folder the paths in the config are read from, from the top of the repository: the config folder, or for a TypeScript config the folder the apply ran in. Empty when it is the top itself',
         valueKind: 'string',
         repeatable: false,
       },
@@ -4661,7 +4662,8 @@ export const COMMANDS: readonly CliCommand[] = [
         path: ['source', 'root'],
         location: 'body',
         required: false,
-        description: 'The config folder, from the top of the repository. Empty when it is the top itself',
+        description:
+          'The folder the paths in the config are read from, from the top of the repository: the config folder, or for a TypeScript config the folder the apply ran in. Empty when it is the top itself',
         valueKind: 'string',
         repeatable: false,
       },
