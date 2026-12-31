@@ -94,6 +94,7 @@
     "./man/roark-autoimprove-job-guidance-send.1",
     "./man/roark-autoimprove-job-list.1",
     "./man/roark-autoimprove-job-promote.1",
+    "./man/roark-autoimprove-job-pull-request-create.1",
     "./man/roark-autoimprove-job-rollback.1",
     "./man/roark-benchmark-leaderboard-get.1",
     "./man/roark-benchmark-metric-list.1",

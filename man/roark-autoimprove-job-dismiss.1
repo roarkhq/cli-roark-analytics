@@ -6,7 +6,7 @@ roark\-autoimprove\-job\-dismiss \- Dismiss an Autoimprove job
 .B roark autoimprove job dismiss
 \fIjob\-id\fR [\fIoptions\fR]
 .SH "DESCRIPTION"
-Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed. The job ends as DISMISSED, with who dismissed it and when. The body is optional: send a reason, a note, both or neither.
+Discard a verified job without promoting: production stays untouched and the staging resources are cleaned up. Only a job in AWAITING_PROMOTE can be dismissed. Roark closes the open pull request of the job, but a change that is already merged stays in your repository and goes live with your next config apply, unless you revert it on GitHub first. The job ends as DISMISSED, with who dismissed it and when. The body is optional: send a reason, a note, both or neither.
 .SH "API"
 POST /v1/autoimprove/job/{jobId}/dismiss
 .SH "ARGUMENTS"
