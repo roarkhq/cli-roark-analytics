@@ -30,7 +30,7 @@ let requests: { path: string; body: Record<string, unknown> }[];
 /** The server's note on the applied agent, which is where it says what happened to a draft. */
 let detail: string | undefined;
 let noChanges: boolean;
-/** The places an apply answers it kept. Not in the answer of a server from before this. */
+/** The places Roark has that an apply does not move. Not in the answer of a server from before this. */
 let keptSources: { repository: string; branch: string | null }[] | undefined;
 /** The answer to an apply, when the server refuses it. */
 let refusal: { status: number; message: string } | undefined;
@@ -43,11 +43,13 @@ beforeAll(async () => {
     request.on('data', (chunk) => (raw += String(chunk)));
     request.on('end', () => {
       const path = request.url ?? '';
-      requests.push({ path, body: JSON.parse(raw) as Record<string, unknown> });
+      const body = JSON.parse(raw) as Record<string, unknown>;
+      requests.push({ path, body });
+      const isMoved = (body['source'] as { whenUnchanged?: string } | undefined)?.whenUnchanged === 'SAVE';
       const applied = {
         changes: [{ ...CHANGE, status: 'applied', id: 'agent-id', ...(detail ? { detail } : {}) }],
         summary: { ...PREVIEW.summary, failed: 0 },
-        ...(keptSources ? { keptSources } : {}),
+        ...(keptSources && !isMoved ? { keptSources } : {}),
       };
       const previewed = noChanges ? { changes: [], summary: { ...PREVIEW.summary, update: 0 } } : PREVIEW;
       response.setHeader('content-type', 'application/json');
@@ -359,16 +361,51 @@ describe('config apply says where it ran', () => {
     it('with the repository a person names, and fails when Roark does not take that one', async () => {
       const dir = checkout();
       expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
-      expect(requests[1]).toMatchObject({
+      expect(requests.at(-1)).toMatchObject({
         path: '/v1/config/apply',
-        body: { prune: false, source: { repository: 'acme/agents', whenUnchanged: 'SAVE' } },
+        body: { prune: false, source: { repository: 'acme/agents', branch: 'main', whenUnchanged: 'SAVE' } },
       });
-      expect(stderr).toContain('Its repository is now acme/agents.');
+      expect(stderr).toBe(
+        'No changes; project already matches the config.\nThe place of this config is acme/agents, branch main.\n',
+      );
 
       stderr = '';
       refusal = { status: 403, message: 'This key does not have write permissions.' };
       expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.auth);
-      expect(stderr).not.toContain('Its repository is now');
+      expect(stderr).not.toContain('The place of this config');
+    });
+
+    // From a feature branch it took that branch and named only the repository, which had not changed.
+    it.each([
+      ['the branch', [{ repository: 'acme/agents', branch: 'dev' }], 'acme/agents, branch main (was dev)'],
+      [
+        'the repository',
+        [{ repository: 'acme/old', branch: 'main' }],
+        'acme/agents, branch main (was acme/old)',
+      ],
+      [
+        'both',
+        [{ repository: 'acme/old', branch: 'dev' }],
+        'acme/agents, branch main (was acme/old, branch dev)',
+      ],
+      [
+        'the places of two agents',
+        [
+          { repository: 'acme/agents', branch: 'dev' },
+          { repository: 'acme/old', branch: null },
+        ],
+        'acme/agents, branch main (was dev and acme/old)',
+      ],
+    ])('and says what it was before, when it moves %s', async (_, before, line) => {
+      keptSources = before;
+      expect(await cli('apply', checkout(), '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(stderr).toContain(`\nThe place of this config is now ${line}.\n`);
+    });
+
+    // Without a branch Roark opens no pull request, so nobody may read this as the branch it had before.
+    it('and says when no branch is known', async () => {
+      expect(await cli('apply', yamlDirectory(), '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(stderr).toContain('\nThe place of this config is acme/agents, no branch known.\n');
     });
   });
 });

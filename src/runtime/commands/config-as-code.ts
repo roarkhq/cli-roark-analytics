@@ -26,7 +26,7 @@ import { render, write, type OutputFormat } from '../output';
 import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { changeCount, formatChanges } from '../config-changes';
 import { findDefaultConfigModule, isConfigModulePath, readConfigModule } from '../config-module';
-import { sendSource, trySendSource } from '../config-report';
+import { moveSource, trySendSource } from '../config-report';
 import { configSourceOf, inRepository, readRepositoryOption } from '../config-source';
 
 /** A config as loaded, with the folder or file it was read from. A pre-built bundle was read from none. */
@@ -215,11 +215,8 @@ export const registerConfigAsCodeCommands = (
       if (pending === 0) {
         const submitted = await withSource(config, repository);
         if (repository !== undefined) {
-          await sendSource(client, submitted);
-          write(
-            `No changes; project already matches the config. Its repository is now ${repository}.`,
-            process.stderr,
-          );
+          const line = await moveSource(client, submitted, repository);
+          write(`No changes; project already matches the config.\n${line}`, process.stderr);
           return;
         }
         write('No changes; project already matches the config.', process.stderr);
