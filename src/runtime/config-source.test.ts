@@ -117,7 +117,9 @@ describe('configSourceOf, by hand', () => {
       branch: 'main',
       commitSha: head(root),
       origin: 'GIT',
+      root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 
@@ -242,7 +244,22 @@ describe('configSourceOf, by hand', () => {
     const root = scratch();
     writeFiles(root, { 'roark/agents/lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
     expect(await sourceOf(root)).toBeUndefined();
-    expect(await sourceOf(root, {}, 'acme/voice-agents')).toEqual({ repository: 'acme/voice-agents' });
+    expect(await sourceOf(root, {}, 'acme/voice-agents')).toEqual({
+      repository: 'acme/voice-agents',
+      whenUnchanged: 'SAVE',
+    });
+  });
+
+  it('may move the branch from the default one of the clone when nothing changed, and only from there', async () => {
+    const root = repository();
+    const may = async (named?: string) => (await sourceOf(root, {}, named))?.whenUnchanged;
+    expect(await may()).toBe('KEEP');
+    git(root, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    expect(await may()).toBe('SAVE_BRANCH');
+    expect(await sourceOf(root)).not.toHaveProperty('defaultBranch');
+    git(root, 'switch', '--quiet', '--create', 'feature/main');
+    expect(await may()).toBe('KEEP');
+    expect(await may('acme/voice-agents')).toBe('SAVE');
   });
 
   it('says nothing when git cannot be run, or the config is gone', async () => {
@@ -277,14 +294,74 @@ describe('configSourceOf, by hand', () => {
   });
 });
 
+describe('configSourceOf, the config folder', () => {
+  const placeOf = async (readFrom: string) => {
+    const { agents } = await readConfigDirectory(readFrom);
+    return configSourceOf({ readFrom, agents, env: {} });
+  };
+
+  it('is empty when it is the top of the repository', async () => {
+    const root = scratch();
+    writeFiles(root, { 'agents/lobby.yaml': LOBBY, 'prompts/lobby.md': 'Be brief.\n' });
+    git(root, 'init', '--quiet', '--initial-branch=main');
+    expect(await placeOf(root)).toMatchObject({
+      root: '',
+      agents: [
+        {
+          name: 'lobby',
+          file: 'agents/lobby.yaml',
+          valueFiles: [{ at: 'prompt', file: 'prompts/lobby.md' }],
+        },
+      ],
+    });
+  });
+
+  it('is named with every folder above it', async () => {
+    const root = scratch();
+    writeFiles(root, { 'apps/voice/roark/lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
+    git(root, 'init', '--quiet', '--initial-branch=main');
+    expect(await placeOf(join(root, 'apps/voice/roark'))).toMatchObject({
+      root: 'apps/voice/roark',
+      agents: [{ name: 'lobby', file: 'apps/voice/roark/lobby.yaml' }],
+    });
+  });
+
+  it('is where a link leads, as its files are', async () => {
+    const root = repository();
+    symlinkSync('roark', join(root, 'current'));
+    expect(await placeOf(join(root, 'current'))).toMatchObject({ root: 'roark', agents: LOBBY_FILES });
+  });
+
+  it('is not named when a link leads out of the repository', async () => {
+    const root = repository();
+    const elsewhere = scratch();
+    writeFiles(elsewhere, { 'lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
+    symlinkSync(elsewhere, join(root, 'shared'));
+    expect(await placeOf(join(root, 'shared'))).toBeUndefined();
+  });
+});
+
 describe('configSourceOf, for a TypeScript config', () => {
   const FILE = 'roark.config.ts';
   const moduleSource = (root: string) =>
     configSourceOf({
       readFrom: join(root, FILE),
       agents: [{ name: 'lobby', file: join(root, FILE) }],
+      runFolder: root,
       env: {},
     });
+
+  it('names the folder it runs in, which its paths are read from, and not the folder of the file', async () => {
+    const root = repository();
+    writeFiles(root, { 'config/roark.config.ts': 'export default []\n' });
+    const ranIn = (runFolder: string) =>
+      configSourceOf({ readFrom: join(root, 'config', FILE), agents: [], runFolder, env: {} });
+    expect(await ranIn(root)).toMatchObject({ root: '' });
+    expect(await ranIn(join(root, 'config'))).toMatchObject({ root: 'config' });
+    const outside = await ranIn(scratch());
+    expect(outside).toMatchObject({ origin: 'GIT' });
+    expect(outside).not.toHaveProperty('root');
+  });
 
   it('counts a change to a file it can import from a folder above it', async () => {
     const root = repository();
@@ -306,6 +383,7 @@ describe('configSourceOf, for a TypeScript config', () => {
     writeFiles(root, { 'dist/out.js': '' });
     expect(await moduleSource(root)).toMatchObject({
       commitSha: head(root),
+      root: '',
       agents: [{ name: 'lobby', file: FILE }],
     });
     writeFiles(root, { 'roark/prompts/lobby.md': 'Be kind.\n' });
@@ -334,7 +412,9 @@ describe('configSourceOf, in GitHub Actions', () => {
       branch: 'release',
       commitSha: head(root),
       origin: 'GITHUB_ACTIONS',
+      root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 
@@ -392,6 +472,30 @@ describe('configSourceOf, in GitHub Actions', () => {
     });
   });
 
+  describe('what the run may move when nothing changed', () => {
+    const inRunOn = async (branch: string, event: string, more: NodeJS.ProcessEnv = {}) => {
+      const root = repository();
+      const path = join(scratch(), 'event.json');
+      writeFileSync(path, event);
+      const env = run(root, { GITHUB_EVENT_PATH: path, GITHUB_REF_NAME: branch, ...more });
+      return (await sourceOf(root, env))?.whenUnchanged;
+    };
+    const event = JSON.stringify({ repository: { default_branch: 'trunk' } });
+
+    it('is the branch when it is the default one that GitHub names, and nothing on any other', async () => {
+      expect(await inRunOn('trunk', event)).toBe('SAVE_BRANCH');
+      expect(await inRunOn('main', event)).toBe('KEEP');
+      const pullRequestRun = { GITHUB_HEAD_REF: 'shorter-greeting', GITHUB_REF_NAME: '7/merge' };
+      expect(await inRunOn('trunk', event, pullRequestRun)).toBe('KEEP');
+    });
+
+    it('is nothing when GitHub does not name the default branch', async () => {
+      expect(await inRunOn('main', '{}')).toBe('KEEP');
+      expect(await inRunOn('main', 'not JSON')).toBe('KEEP');
+      expect(await inRunOn('main', 'null')).toBe('KEEP');
+    });
+  });
+
   it('names the branch a pull request goes into when the run is on that one', async () => {
     const root = repository();
     const env = run(root, { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_HEAD_REF: 'shorter-greeting' });
@@ -445,7 +549,9 @@ describe('configSourceOf, in GitHub Actions', () => {
       branch: 'release',
       commitSha: env['GITHUB_SHA'],
       origin: 'GITHUB_ACTIONS',
+      root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 });

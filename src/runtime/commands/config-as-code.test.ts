@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,10 @@ let requests: { path: string; body: Record<string, unknown> }[];
 /** The server's note on the applied agent, which is where it says what happened to a draft. */
 let detail: string | undefined;
 let noChanges: boolean;
+/** The places Roark has that an apply does not move. Not in the answer of a server from before this. */
+let keptSources: { repository: string; branch: string | null }[] | undefined;
+/** The answer to an apply, when the server refuses it. */
+let refusal: { status: number; message: string } | undefined;
 let stdout: string;
 let stderr: string;
 
@@ -39,13 +43,21 @@ beforeAll(async () => {
     request.on('data', (chunk) => (raw += String(chunk)));
     request.on('end', () => {
       const path = request.url ?? '';
-      requests.push({ path, body: JSON.parse(raw) as Record<string, unknown> });
+      const body = JSON.parse(raw) as Record<string, unknown>;
+      requests.push({ path, body });
+      const isMoved = (body['source'] as { whenUnchanged?: string } | undefined)?.whenUnchanged === 'SAVE';
       const applied = {
         changes: [{ ...CHANGE, status: 'applied', id: 'agent-id', ...(detail ? { detail } : {}) }],
         summary: { ...PREVIEW.summary, failed: 0 },
+        ...(keptSources && !isMoved ? { keptSources } : {}),
       };
       const previewed = noChanges ? { changes: [], summary: { ...PREVIEW.summary, update: 0 } } : PREVIEW;
       response.setHeader('content-type', 'application/json');
+      if (path === '/v1/config/apply' && refusal) {
+        response.statusCode = refusal.status;
+        response.end(JSON.stringify({ message: refusal.message }));
+        return;
+      }
       response.end(JSON.stringify({ data: path === '/v1/config/apply' ? applied : previewed }));
     });
   });
@@ -59,6 +71,8 @@ beforeEach(() => {
   requests = [];
   detail = undefined;
   noChanges = false;
+  keptSources = undefined;
+  refusal = undefined;
   stdout = '';
   stderr = '';
   jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -166,6 +180,15 @@ describe('config apply says where it ran', () => {
     git('remote', 'add', 'origin', 'https://someone:s3cret@github.com/acme/voice-agents.git');
     return dir;
   };
+  const applyIn = async (folder: string, path: string): Promise<number> => {
+    const cwd = process.cwd();
+    process.chdir(folder);
+    try {
+      return await cli('apply', path, '--yes');
+    } finally {
+      process.chdir(cwd);
+    }
+  };
   const sourcesSent = () => requests.map(({ path, body }) => [path, body['source']]);
   const agents = [{ name: 'frontdesk', file: 'frontdesk.yaml' }];
   const variables = ['GITHUB_ACTIONS', 'GITHUB_REPOSITORY'].map((name) => [name, process.env[name]] as const);
@@ -188,10 +211,23 @@ describe('config apply says where it ran', () => {
           repository: 'acme/voice-agents',
           branch: 'main',
           origin: 'GIT',
+          root: '',
           agents,
+          whenUnchanged: 'KEEP',
         },
       ],
     ]);
+  });
+
+  it('with the config folder a person gives, from the folder they are in', async () => {
+    const top = checkout();
+    mkdirSync(join(top, 'config/roark'), { recursive: true });
+    writeFileSync(join(top, 'config/roark/night.yaml'), 'kind: agent\nname: night\nprompt: Be quiet.\n');
+    expect(await applyIn(join(top, 'config'), './roark')).toBe(EXIT.ok);
+    expect(requests[1]?.body['source']).toMatchObject({
+      root: 'config/roark',
+      agents: [{ name: 'night', file: 'config/roark/night.yaml' }],
+    });
   });
 
   it('nothing outside a repository, and the apply goes through', async () => {
@@ -203,11 +239,14 @@ describe('config apply says where it ran', () => {
     const file = configModule(false);
     const dir = dirname(file);
     execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: dir, stdio: 'ignore' });
-    expect(await cli('apply', file, '--yes')).toBe(EXIT.ok);
+    mkdirSync(join(dir, 'scripts'));
+    expect(await applyIn(join(dir, 'scripts'), '../roark.config.ts')).toBe(EXIT.ok);
     expect(requests[1]?.body['source']).toEqual({
       branch: 'main',
       origin: 'GIT',
+      root: 'scripts',
       agents: [{ name: 'frontdesk', file: 'roark.config.ts' }],
+      whenUnchanged: 'KEEP',
     });
     const odd = join(dir, 'odd.config.ts');
     writeFileSync(odd, 'export default [null]\n');
@@ -217,7 +256,12 @@ describe('config apply says where it ran', () => {
 
   it('with the repository a person names', async () => {
     expect(await cli('apply', checkout(), '--yes', '--repository', 'acme/agents')).toBe(EXIT.ok);
-    expect(requests[1]?.body['source']).toMatchObject({ repository: 'acme/agents', branch: 'main', agents });
+    expect(requests[1]?.body['source']).toMatchObject({
+      repository: 'acme/agents',
+      branch: 'main',
+      root: '',
+      agents,
+    });
   });
 
   it('refuses a repository that is not owner/name before it sends anything', async () => {
@@ -236,21 +280,133 @@ describe('config apply says where it ran', () => {
     expect(await cli('apply', '--data', JSON.stringify(bundle), '--yes', '--repository', 'acme/agents')).toBe(
       EXIT.ok,
     );
-    expect(requests[1]?.body['source']).toEqual({ repository: 'acme/agents', branch: 'main' });
+    expect(requests[1]?.body['source']).toEqual({
+      repository: 'acme/agents',
+      branch: 'main',
+      whenUnchanged: 'SAVE',
+    });
   });
 
-  it('on its own when nothing changed and a person names the repository, without pruning', async () => {
-    noChanges = true;
-    const dir = checkout();
-    expect(await cli('apply', dir, '--yes')).toBe(EXIT.ok);
-    expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff']);
-    requests = [];
-    expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
-    expect(requests[1]).toMatchObject({
-      path: '/v1/config/apply',
-      body: { prune: false, source: { repository: 'acme/agents' } },
+  describe('when nothing changed', () => {
+    beforeEach(() => (noChanges = true));
+
+    // Without it Roark never learns where an unchanged agent is, or that its file was moved.
+    it('too, for every agent and without pruning', async () => {
+      const dir = checkout();
+      mkdirSync(join(dir, 'night'));
+      writeFileSync(join(dir, 'night/prompt.md'), 'Be quiet.\n');
+      writeFileSync(
+        join(dir, 'night/desk.yaml'),
+        'kind: agent\nname: night\nprompt: file://night/prompt.md\n',
+      );
+      expect(await cli('apply', dir)).toBe(EXIT.ok);
+      expect(sourcesSent()).toEqual([
+        ['/v1/config/diff', undefined],
+        [
+          '/v1/config/apply',
+          expect.objectContaining({
+            repository: 'acme/voice-agents',
+            branch: 'main',
+            whenUnchanged: 'KEEP',
+            agents: [
+              ...agents,
+              {
+                name: 'night',
+                file: 'night/desk.yaml',
+                valueFiles: [{ at: 'prompt', file: 'night/prompt.md' }],
+              },
+            ],
+          }),
+        ],
+      ]);
+      expect(requests[1]?.body).toMatchObject({ prune: false, resources: requests[0]?.body['resources'] });
+      expect(stderr).toBe('No changes; project already matches the config.\n');
     });
-    expect(stderr).toContain('Its repository is now acme/agents.');
+
+    it('and says which place Roark keeps when this is another one', async () => {
+      keptSources = [{ repository: 'acme/agents', branch: 'main' }];
+      const dir = checkout();
+      expect(await cli('apply', dir)).toBe(EXIT.ok);
+      expect(stderr).toBe(
+        'No changes; project already matches the config.\n' +
+          'Roark keeps acme/agents, branch main, as the place of this config. ' +
+          'To change that, add --repository acme/voice-agents.\n',
+      );
+      stderr = '';
+      keptSources = [
+        { repository: 'acme/agents', branch: null },
+        { repository: 'acme/night', branch: 'main' },
+      ];
+      await cli('apply', dir);
+      expect(stderr).toContain(
+        'Roark keeps acme/agents and acme/night, branch main, as the places of this config.',
+      );
+    });
+
+    it('not in a diff, and nothing at all outside a repository', async () => {
+      expect(await cli('diff', checkout())).toBe(EXIT.ok);
+      expect(await cli('apply', yamlDirectory())).toBe(EXIT.ok);
+      expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff', '/v1/config/diff']);
+    });
+
+    // A key that may only read passed such an apply before, and a build that runs it must not turn red.
+    it('and says so without failing when Roark does not take it', async () => {
+      refusal = { status: 403, message: 'This key does not have write permissions.' };
+      expect(await cli('apply', checkout())).toBe(EXIT.ok);
+      expect(stderr).toContain('No changes; project already matches the config.\n');
+      expect(stderr).toContain('Roark could not save where this config is in your repository: ');
+      expect(stderr).toContain('This key does not have write permissions.');
+    });
+
+    it('with the repository a person names, and fails when Roark does not take that one', async () => {
+      const dir = checkout();
+      expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(requests.at(-1)).toMatchObject({
+        path: '/v1/config/apply',
+        body: { prune: false, source: { repository: 'acme/agents', branch: 'main', whenUnchanged: 'SAVE' } },
+      });
+      expect(stderr).toBe(
+        'No changes; project already matches the config.\nThe place of this config is acme/agents, branch main.\n',
+      );
+
+      stderr = '';
+      refusal = { status: 403, message: 'This key does not have write permissions.' };
+      expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.auth);
+      expect(stderr).not.toContain('The place of this config');
+    });
+
+    // From a feature branch it took that branch and named only the repository, which had not changed.
+    it.each([
+      ['the branch', [{ repository: 'acme/agents', branch: 'dev' }], 'acme/agents, branch main (was dev)'],
+      [
+        'the repository',
+        [{ repository: 'acme/old', branch: 'main' }],
+        'acme/agents, branch main (was acme/old)',
+      ],
+      [
+        'both',
+        [{ repository: 'acme/old', branch: 'dev' }],
+        'acme/agents, branch main (was acme/old, branch dev)',
+      ],
+      [
+        'the places of two agents',
+        [
+          { repository: 'acme/agents', branch: 'dev' },
+          { repository: 'acme/old', branch: null },
+        ],
+        'acme/agents, branch main (was dev and acme/old)',
+      ],
+    ])('and says what it was before, when it moves %s', async (_, before, line) => {
+      keptSources = before;
+      expect(await cli('apply', checkout(), '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(stderr).toContain(`\nThe place of this config is now ${line}.\n`);
+    });
+
+    // Without a branch Roark opens no pull request, so nobody may read this as the branch it had before.
+    it('and says when no branch is known', async () => {
+      expect(await cli('apply', yamlDirectory(), '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(stderr).toContain('\nThe place of this config is acme/agents, no branch known.\n');
+    });
   });
 });
 

@@ -26,6 +26,7 @@ import { render, write, type OutputFormat } from '../output';
 import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { changeCount, formatChanges } from '../config-changes';
 import { findDefaultConfigModule, isConfigModulePath, readConfigModule } from '../config-module';
+import { moveSource, trySendSource } from '../config-report';
 import { configSourceOf, inRepository, readRepositoryOption } from '../config-source';
 
 /** A config as loaded, with the folder or file it was read from. A pre-built bundle was read from none. */
@@ -190,9 +191,12 @@ export const registerConfigAsCodeCommands = (
         `  ${binaryName} config apply roark.config.ts`,
         `  ${binaryName} config apply ./roark --save-as-draft   # review and publish the agents in Roark`,
         '',
-        'An apply tells Roark the repository, branch and commit it ran from, and the file of each agent: from',
-        "a GitHub Actions run's variables, else from git. Without either it sends none of that. It never sends",
-        'the sign-in of a remote, or a path outside the repository.',
+        'An apply tells Roark the repository, branch and commit it ran from, the folder the paths in the config',
+        "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
+        'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
+        '',
+        'An apply with nothing to change tells it too. From the default branch Roark then takes the branch. From any',
+        'other branch or repository it keeps the ones it has, and says so. To change them there, add --repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
@@ -209,16 +213,15 @@ export const registerConfigAsCodeCommands = (
       };
       const pending = changeCount(preview.data.summary);
       if (pending === 0) {
-        // Nothing to change, but a repository named by hand is worth sending on its own.
+        const submitted = await withSource(config, repository);
         if (repository !== undefined) {
-          await client.config.apply({ ...(await withSource(config, repository)), prune: false } as never);
+          const line = await moveSource(client, submitted, repository);
+          write(`No changes; project already matches the config.\n${line}`, process.stderr);
+          return;
         }
-        write(
-          `No changes; project already matches the config.${
-            repository === undefined ? '' : ` Its repository is now ${repository}.`
-          }`,
-          process.stderr,
-        );
+        write('No changes; project already matches the config.', process.stderr);
+        const line = await trySendSource(client, submitted, (name) => `add --repository ${name}`);
+        if (line !== undefined) write(line, process.stderr);
         return;
       }
       if (!json) write(formatChanges(preview.data as never), process.stderr);

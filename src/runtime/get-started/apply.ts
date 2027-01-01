@@ -7,8 +7,9 @@
 
 import type Roark from '@roarkanalytics/sdk';
 
-import { readConfigDirectory, type LoadedConfig } from '../config-bundle';
+import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { readConfigModule } from '../config-module';
+import { trySendSource } from '../config-report';
 import { configSourceOf } from '../config-source';
 import { changeCount, formatChanges } from '../config-changes';
 import { write } from '../output';
@@ -51,11 +52,21 @@ export const applyConfig = async (
   const { bundle, agents } = await loadTarget(target);
 
   const preview = await client.config.diff(bundle as never);
+  const submitted = async (): Promise<ConfigBundle> => {
+    const source = await configSourceOf({ readFrom: configPathOf(target), agents });
+    return source ? { ...bundle, source } : bundle;
+  };
   const count = changeCount(preview.data.summary as unknown as Record<string, number>);
 
   say('');
   if (count === 0) {
     say('Nothing to apply: the project already matches this config.');
+    const line = await trySendSource(
+      client,
+      await submitted(),
+      (repository) => `run \`${applyCommand(binaryName, target)} --repository ${repository}\``,
+    );
+    if (line !== undefined) say(note(line, color));
     return { stopped: false, applied: undefined };
   }
 
@@ -75,8 +86,7 @@ export const applyConfig = async (
     return { stopped: true };
   }
 
-  const source = await configSourceOf({ readFrom: configPathOf(target), agents });
-  const response = await client.config.apply({ ...bundle, ...(source ? { source } : {}) } as never);
+  const response = await client.config.apply((await submitted()) as never);
   say(formatChanges(response.data as never));
   return { stopped: false, applied: response.data.changes };
 };

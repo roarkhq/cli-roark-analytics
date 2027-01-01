@@ -1,5 +1,6 @@
 /**
- * Where an apply runs: the repository, branch and commit, and the file of each agent.
+ * Where an apply runs: the repository, branch and commit, the folder it reads paths from, and the file of
+ * each agent.
  *
  * Roark shows it on the agent's page and names the file when it hands out lines for the config. In a
  * GitHub Actions run it comes from the run's variables, as the checkout there is often on no branch;
@@ -36,12 +37,25 @@ export interface ConfigSource {
   branch?: string;
   commitSha?: string;
   origin?: 'GITHUB_ACTIONS' | 'GIT';
+  /**
+   * The folder the paths in the config are read from, from the top of the repository: the config folder, or
+   * the one a TypeScript config runs in. Empty when it is the top itself.
+   */
+  root?: string;
   /** With paths from the top of the repository. */
   agents?: AgentPlace[];
+  whenUnchanged?: WhenUnchanged;
 }
 
+/**
+ * What an apply that changes nothing does with the repository and branch Roark has for an agent. `SAVE`: this
+ * apply takes their place. `SAVE_BRANCH`: its branch does, in the same repository only. `KEEP`: both stay.
+ */
+type WhenUnchanged = 'SAVE' | 'SAVE_BRANCH' | 'KEEP';
+
 type Remote = Pick<ConfigSource, 'repositoryHost' | 'repository'>;
-type Checkout = Omit<ConfigSource, 'agents'>;
+/** With the default branch of the repository, which is not sent. */
+type Checkout = Omit<ConfigSource, 'root' | 'agents' | 'whenUnchanged'> & { defaultBranch?: string };
 
 const REPOSITORY = /^[\w.-]+(\/[\w.-]+)+$/;
 // A name with a real ending. `github.com-work` and `work` are aliases from somebody's ssh config.
@@ -124,24 +138,39 @@ const git = (cwd: string, args: string[]): Promise<string | undefined> =>
     );
   });
 
-/** The address of `origin`, or of the one remote there is. */
-const remoteAddressOf = async (top: string): Promise<string | undefined> => {
+/** `origin`, or the one remote there is. */
+const remoteNameOf = async (top: string): Promise<string | undefined> => {
   const remotes = (await git(top, ['remote']))?.split('\n').filter(Boolean) ?? [];
-  const name =
+  return (
     remotes.includes('origin') ? 'origin'
     : remotes.length === 1 ? remotes[0]
-    : undefined;
-  return name === undefined ? undefined : git(top, ['config', '--get', `remote.${name}.url`]);
+    : undefined
+  );
+};
+
+/** The address of the remote, and its default branch as git noted it when the repository was cloned. */
+const readRemote = async (top: string): Promise<Remote & { defaultBranch?: string }> => {
+  const name = await remoteNameOf(top);
+  if (name === undefined) return {};
+  const branches = `refs/remotes/${name}/`;
+  const [address, head] = await Promise.all([
+    git(top, ['config', '--get', `remote.${name}.url`]),
+    git(top, ['symbolic-ref', '--quiet', `${branches}HEAD`]),
+  ]);
+  return {
+    ...remoteOf(address),
+    ...(head?.startsWith(branches) ? { defaultBranch: head.slice(branches.length) } : {}),
+  };
 };
 
 const readGit = async (top: string): Promise<Checkout> => {
-  const [address, branch, commitSha] = await Promise.all([
-    remoteAddressOf(top),
+  const [remote, branch, commitSha] = await Promise.all([
+    readRemote(top),
     git(top, ['symbolic-ref', '--short', '--quiet', 'HEAD']),
     git(top, ['rev-parse', '--verify', '--quiet', 'HEAD']),
   ]);
   return {
-    ...remoteOf(address),
+    ...remote,
     ...(branch ? { branch } : {}),
     ...(commitSha ? { commitSha } : {}),
     origin: 'GIT',
@@ -154,24 +183,31 @@ interface PullRequestHead {
   isFork: boolean;
 }
 
-/** From the event a run was started with, as no variable names the commit. */
-const pullRequestHeadOf = async (env: NodeJS.ProcessEnv): Promise<PullRequestHead> => {
+/** What GitHub says of the event a run was started with, of which no variable tells. */
+interface RunEvent {
+  pull_request?: { head?: { sha?: string; repo?: { full_name?: string } | null } };
+  repository?: { default_branch?: string };
+}
+
+const readEvent = async (env: NodeJS.ProcessEnv): Promise<RunEvent> => {
   const path = env['GITHUB_EVENT_PATH'];
   const text = path ? await readFile(path, 'utf8').catch(() => undefined) : undefined;
-  if (!text) return { isFork: false };
+  if (!text) return {};
   try {
-    const event = JSON.parse(text) as {
-      pull_request?: { head?: { sha?: string; repo?: { full_name?: string } | null } };
-    };
-    const head = event.pull_request?.head;
-    const from = head?.repo?.full_name;
-    return {
-      sha: head?.sha,
-      isFork: from !== undefined && from.toLowerCase() !== env['GITHUB_REPOSITORY']?.toLowerCase(),
-    };
+    const event: unknown = JSON.parse(text);
+    return isRecord(event) ? (event as RunEvent) : {};
   } catch {
-    return { isFork: false };
+    return {};
   }
+};
+
+const pullRequestHeadOf = ({ pull_request }: RunEvent, env: NodeJS.ProcessEnv): PullRequestHead => {
+  const head = pull_request?.head;
+  const from = head?.repo?.full_name;
+  return {
+    sha: head?.sha,
+    isFork: from !== undefined && from.toLowerCase() !== env['GITHUB_REPOSITORY']?.toLowerCase(),
+  };
 };
 
 /**
@@ -188,7 +224,8 @@ const readActions = async (
     return undefined;
 
   const headRef = env['GITHUB_HEAD_REF'];
-  const head: PullRequestHead = headRef ? await pullRequestHeadOf(env) : { isFork: false };
+  const event = await readEvent(env);
+  const head: PullRequestHead = headRef ? pullRequestHeadOf(event, env) : { isFork: false };
   const isAtHead = head.sha !== undefined && checkout?.commitSha === head.sha;
   const isAtRun = checkout?.commitSha === undefined || checkout.commitSha === env['GITHUB_SHA'];
   if (!isAtHead && !isAtRun) return undefined;
@@ -203,24 +240,26 @@ const readActions = async (
     isAtHead ? head.sha
     : isAtMerge ? undefined
     : env['GITHUB_SHA'];
+  const defaultBranch = event.repository?.default_branch ?? checkout?.defaultBranch;
   const { repositoryHost } = remoteOf(`${env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${repository}`);
   return {
     ...(repositoryHost ? { repositoryHost } : {}),
     repository,
     ...(branch ? { branch } : {}),
     ...(commitSha ? { commitSha } : {}),
+    ...(defaultBranch ? { defaultBranch } : {}),
     origin: 'GITHUB_ACTIONS',
   };
 };
 
 const isOutside = (path: string): boolean => isAbsolute(path) || path.split(sep)[0] === '..';
 
-/** A path from the top of the repository, or undefined for a file outside it. */
-const pathInRepository = async (top: string, file: string): Promise<string | undefined> => {
-  const real = await realpath(file).catch(() => undefined);
+/** A path from the top of the repository: empty for the top itself, undefined for a path outside it. */
+const pathInRepository = async (top: string, path: string): Promise<string | undefined> => {
+  const real = await realpath(path).catch(() => undefined);
   if (real === undefined) return undefined;
-  const path = relative(top, real);
-  return path === '' || isOutside(path) ? undefined : path.split(sep).join('/');
+  const inside = relative(top, real);
+  return isOutside(inside) ? undefined : inside.split(sep).join('/');
 };
 
 const agentInRepository = async (
@@ -287,9 +326,11 @@ const isCommitted = async (
 const readSource = async (
   readFrom: string,
   agents: AgentPlace[],
+  runFolder: string,
   env: NodeJS.ProcessEnv,
 ): Promise<ConfigSource | undefined> => {
-  const folder = (await stat(readFrom)).isDirectory() ? readFrom : dirname(readFrom);
+  const isFolder = (await stat(readFrom)).isDirectory();
+  const folder = isFolder ? readFrom : dirname(readFrom);
   const gitTop = await git(folder, ['rev-parse', '--show-toplevel']);
   const top = gitTop || env['GITHUB_WORKSPACE'];
   const topPath = top ? await realpath(top) : undefined;
@@ -299,17 +340,22 @@ const readSource = async (
   const found = (await readActions(env, checkout)) ?? checkout;
   if (!found) return undefined;
 
-  const { commitSha, ...rest } = found;
+  const { commitSha, defaultBranch, ...rest } = found;
   const committed =
     !gitTop ||
     commitSha === undefined ||
     (await isCommitted(await realpath(gitTop), folder, readFrom, agents));
+  const root =
+    topPath === undefined ? undefined : await pathInRepository(topPath, isFolder ? folder : runFolder);
   return {
     ...rest,
     ...(commitSha && committed ? { commitSha } : {}),
+    ...(root === undefined ? {} : { root }),
     ...(topPath && agents.length > 0 ?
       { agents: await Promise.all(agents.map((agent) => agentInRepository(topPath, agent))) }
     : {}),
+    // A config is applied from the default branch once a change is merged, and from any other one before that.
+    whenUnchanged: rest.branch !== undefined && rest.branch === defaultBranch ? 'SAVE_BRANCH' : 'KEEP',
   };
 };
 
@@ -317,7 +363,12 @@ const readSource = async (
 export const inRepository = (source: ConfigSource | undefined, repository: string): ConfigSource => {
   const { repositoryHost, ...rest } = source ?? {};
   const isSame = source?.repository?.toLowerCase() === repository.toLowerCase();
-  return { ...(isSame && repositoryHost ? { repositoryHost } : {}), ...rest, repository };
+  return {
+    ...(isSame && repositoryHost ? { repositoryHost } : {}),
+    ...rest,
+    repository,
+    whenUnchanged: 'SAVE',
+  };
 };
 
 /** Where an apply of the config at `readFrom` runs. Undefined when neither GitHub Actions nor git says. */
@@ -325,6 +376,7 @@ export const configSourceOf = async ({
   readFrom,
   agents,
   repository,
+  runFolder = process.cwd(),
   env = process.env,
 }: {
   /** The config folder, or the TypeScript config file. */
@@ -332,8 +384,10 @@ export const configSourceOf = async ({
   agents: AgentPlace[];
   /** The repository a person named, over the one that is found. */
   repository?: string | undefined;
+  /** The folder the apply runs in. */
+  runFolder?: string;
   env?: NodeJS.ProcessEnv;
 }): Promise<ConfigSource | undefined> => {
-  const source = await readSource(readFrom, agents, env).catch(() => undefined);
+  const source = await readSource(readFrom, agents, runFolder, env).catch(() => undefined);
   return repository === undefined ? source : inRepository(source, repository);
 };

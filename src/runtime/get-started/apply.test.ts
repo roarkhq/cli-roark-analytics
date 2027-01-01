@@ -13,10 +13,9 @@ const git = (cwd: string, ...args: string[]): string =>
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
 
-const data = { changes: [], summary: { create: 1, update: 0, delete: 0, noop: 0, failed: 0 } };
-
 /** The source `get-started` sends with the config module under `<root>/config`. */
-const sentSource = async (root: string): Promise<unknown> => {
+const sentSource = async (root: string, create = 1): Promise<unknown> => {
+  const data = { changes: [], summary: { create, update: 0, delete: 0, noop: 0, failed: 0 } };
   const sent: { source?: unknown }[] = [];
   const config = {
     diff: () => Promise.resolve({ data }),
@@ -52,6 +51,8 @@ describe('applyConfig, for a TypeScript config', () => {
     git(root, 'add', '.');
     git(root, 'commit', '--quiet', '--message', 'config');
     expect(await sentSource(root)).toMatchObject({ commitSha: git(root, 'rev-parse', 'HEAD') });
+    // A second run finds nothing to change, and the files may be committed only since the first.
+    expect(await sentSource(root, 0)).toMatchObject({ commitSha: git(root, 'rev-parse', 'HEAD') });
 
     writeFileSync(join(root, 'prompt.ts'), "export const prompt = 'Be kind.'\n");
     const source = await sentSource(root);
