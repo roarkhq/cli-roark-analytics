@@ -50,7 +50,9 @@ export const trySendSource = async (
     const places = kept.map(
       (place) => `${place.repository}${place.branch ? `, branch ${place.branch}` : ''}`,
     );
-    return `Roark still opens pull requests in ${places.join(' and in ')}. To change that, ${howToChange(repository)}.`;
+    return `Roark still opens pull requests in ${places.join(' and in ')}. To change that, ${howToChange(
+      repository,
+    )}.`;
   } catch (error) {
     return `Roark could not save where this config is in your repository: ${
       error instanceof Error ? error.message : String(error)
