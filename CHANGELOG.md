@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.151.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.150.0...v0.151.0) (2027-01-01)
+
+
+### Features
+
+* **cli:** cli update ([#373](https://github.com/roarkhq/cli-roark-analytics/issues/373)) ([0c9b798](https://github.com/roarkhq/cli-roark-analytics/commit/0c9b79847f043fee9882d5f8920dcb84942a7f25))
+* **cli:** every apply says where the config is, also one without changes ([#350](https://github.com/roarkhq/cli-roark-analytics/issues/350)) ([4d71ba1](https://github.com/roarkhq/cli-roark-analytics/commit/4d71ba13d67253459413d2ba5f3f1bf2615267a4))
+
 ## [0.150.0](https://github.com/roarkhq/cli-roark-analytics/compare/v0.149.0...v0.150.0) (2027-01-01)
 
 
