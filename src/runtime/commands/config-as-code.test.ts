@@ -211,6 +211,7 @@ describe('config apply says where it ran', () => {
           origin: 'GIT',
           root: '',
           agents,
+          whenUnchanged: 'KEEP',
         },
       ],
     ]);
@@ -243,6 +244,7 @@ describe('config apply says where it ran', () => {
       origin: 'GIT',
       root: 'scripts',
       agents: [{ name: 'frontdesk', file: 'roark.config.ts' }],
+      whenUnchanged: 'KEEP',
     });
     const odd = join(dir, 'odd.config.ts');
     writeFileSync(odd, 'export default [null]\n');
@@ -276,7 +278,11 @@ describe('config apply says where it ran', () => {
     expect(await cli('apply', '--data', JSON.stringify(bundle), '--yes', '--repository', 'acme/agents')).toBe(
       EXIT.ok,
     );
-    expect(requests[1]?.body['source']).toEqual({ repository: 'acme/agents', branch: 'main' });
+    expect(requests[1]?.body['source']).toEqual({
+      repository: 'acme/agents',
+      branch: 'main',
+      whenUnchanged: 'SAVE',
+    });
   });
 
   describe('when nothing changed', () => {
@@ -299,7 +305,7 @@ describe('config apply says where it ran', () => {
           expect.objectContaining({
             repository: 'acme/voice-agents',
             branch: 'main',
-            isRepositoryNamed: false,
+            whenUnchanged: 'KEEP',
             agents: [
               ...agents,
               {
@@ -355,7 +361,7 @@ describe('config apply says where it ran', () => {
       expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
       expect(requests[1]).toMatchObject({
         path: '/v1/config/apply',
-        body: { prune: false, source: { repository: 'acme/agents', isRepositoryNamed: true } },
+        body: { prune: false, source: { repository: 'acme/agents', whenUnchanged: 'SAVE' } },
       });
       expect(stderr).toContain('Its repository is now acme/agents.');
 

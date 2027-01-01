@@ -195,8 +195,8 @@ export const registerConfigAsCodeCommands = (
         "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
         'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
         '',
-        'An apply with nothing to change tells it too, and then Roark keeps the repository and branch it already has',
-        'as the place of this config. To change them on such an apply, add --repository.',
+        'An apply with nothing to change tells it too. From the default branch Roark then takes the branch. From any',
+        'other branch or repository it keeps the ones it has, and says so. To change them there, add --repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
@@ -215,7 +215,7 @@ export const registerConfigAsCodeCommands = (
       if (pending === 0) {
         const submitted = await withSource(config, repository);
         if (repository !== undefined) {
-          await sendSource(client, submitted, { isRepositoryNamed: true });
+          await sendSource(client, submitted);
           write(
             `No changes; project already matches the config. Its repository is now ${repository}.`,
             process.stderr,

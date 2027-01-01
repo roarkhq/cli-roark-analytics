@@ -119,6 +119,7 @@ describe('configSourceOf, by hand', () => {
       origin: 'GIT',
       root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 
@@ -243,7 +244,22 @@ describe('configSourceOf, by hand', () => {
     const root = scratch();
     writeFiles(root, { 'roark/agents/lobby.yaml': 'kind: agent\nname: lobby\nprompt: Be brief.\n' });
     expect(await sourceOf(root)).toBeUndefined();
-    expect(await sourceOf(root, {}, 'acme/voice-agents')).toEqual({ repository: 'acme/voice-agents' });
+    expect(await sourceOf(root, {}, 'acme/voice-agents')).toEqual({
+      repository: 'acme/voice-agents',
+      whenUnchanged: 'SAVE',
+    });
+  });
+
+  it('may move the branch from the default one of the clone when nothing changed, and only from there', async () => {
+    const root = repository();
+    const may = async (named?: string) => (await sourceOf(root, {}, named))?.whenUnchanged;
+    expect(await may()).toBe('KEEP');
+    git(root, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    expect(await may()).toBe('SAVE_BRANCH');
+    expect(await sourceOf(root)).not.toHaveProperty('defaultBranch');
+    git(root, 'switch', '--quiet', '--create', 'feature/main');
+    expect(await may()).toBe('KEEP');
+    expect(await may('acme/voice-agents')).toBe('SAVE');
   });
 
   it('says nothing when git cannot be run, or the config is gone', async () => {
@@ -398,6 +414,7 @@ describe('configSourceOf, in GitHub Actions', () => {
       origin: 'GITHUB_ACTIONS',
       root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 
@@ -452,6 +469,30 @@ describe('configSourceOf, in GitHub Actions', () => {
       branch: 'main',
       commitSha: head(root),
       origin: 'GIT',
+    });
+  });
+
+  describe('what the run may move when nothing changed', () => {
+    const inRunOn = async (branch: string, event: string, more: NodeJS.ProcessEnv = {}) => {
+      const root = repository();
+      const path = join(scratch(), 'event.json');
+      writeFileSync(path, event);
+      const env = run(root, { GITHUB_EVENT_PATH: path, GITHUB_REF_NAME: branch, ...more });
+      return (await sourceOf(root, env))?.whenUnchanged;
+    };
+    const event = JSON.stringify({ repository: { default_branch: 'trunk' } });
+
+    it('is the branch when it is the default one that GitHub names, and nothing on any other', async () => {
+      expect(await inRunOn('trunk', event)).toBe('SAVE_BRANCH');
+      expect(await inRunOn('main', event)).toBe('KEEP');
+      const pullRequestRun = { GITHUB_HEAD_REF: 'shorter-greeting', GITHUB_REF_NAME: '7/merge' };
+      expect(await inRunOn('trunk', event, pullRequestRun)).toBe('KEEP');
+    });
+
+    it('is nothing when GitHub does not name the default branch', async () => {
+      expect(await inRunOn('main', '{}')).toBe('KEEP');
+      expect(await inRunOn('main', 'not JSON')).toBe('KEEP');
+      expect(await inRunOn('main', 'null')).toBe('KEEP');
     });
   });
 
@@ -510,6 +551,7 @@ describe('configSourceOf, in GitHub Actions', () => {
       origin: 'GITHUB_ACTIONS',
       root: 'roark',
       agents: LOBBY_FILES,
+      whenUnchanged: 'KEEP',
     });
   });
 });
