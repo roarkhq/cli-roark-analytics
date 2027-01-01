@@ -26,6 +26,7 @@ import { render, write, type OutputFormat } from '../output';
 import { readConfigDirectory, type ConfigBundle, type LoadedConfig } from '../config-bundle';
 import { changeCount, formatChanges } from '../config-changes';
 import { findDefaultConfigModule, isConfigModulePath, readConfigModule } from '../config-module';
+import { sendSource, trySendSource } from '../config-report';
 import { configSourceOf, inRepository, readRepositoryOption } from '../config-source';
 
 /** A config as loaded, with the folder or file it was read from. A pre-built bundle was read from none. */
@@ -192,7 +193,8 @@ export const registerConfigAsCodeCommands = (
         '',
         'An apply tells Roark the repository, branch and commit it ran from, the folder the paths in the config',
         "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
-        'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
+        'either it sends none of that. An apply with nothing to change tells it too. It never sends the sign-in',
+        'of a remote, or a path outside the repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
@@ -209,16 +211,18 @@ export const registerConfigAsCodeCommands = (
       };
       const pending = changeCount(preview.data.summary);
       if (pending === 0) {
-        // Nothing to change, but a repository named by hand is worth sending on its own.
+        const submitted = await withSource(config, repository);
         if (repository !== undefined) {
-          await client.config.apply({ ...(await withSource(config, repository)), prune: false } as never);
+          await sendSource(client, submitted);
+          write(
+            `No changes; project already matches the config. Its repository is now ${repository}.`,
+            process.stderr,
+          );
+          return;
         }
-        write(
-          `No changes; project already matches the config.${
-            repository === undefined ? '' : ` Its repository is now ${repository}.`
-          }`,
-          process.stderr,
-        );
+        write('No changes; project already matches the config.', process.stderr);
+        const unsent = await trySendSource(client, submitted);
+        if (unsent !== undefined) write(unsent, process.stderr);
         return;
       }
       if (!json) write(formatChanges(preview.data as never), process.stderr);

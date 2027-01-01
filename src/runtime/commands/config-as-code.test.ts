@@ -30,6 +30,8 @@ let requests: { path: string; body: Record<string, unknown> }[];
 /** The server's note on the applied agent, which is where it says what happened to a draft. */
 let detail: string | undefined;
 let noChanges: boolean;
+/** The answer to an apply, when the server refuses it. */
+let refusal: { status: number; message: string } | undefined;
 let stdout: string;
 let stderr: string;
 
@@ -46,6 +48,11 @@ beforeAll(async () => {
       };
       const previewed = noChanges ? { changes: [], summary: { ...PREVIEW.summary, update: 0 } } : PREVIEW;
       response.setHeader('content-type', 'application/json');
+      if (path === '/v1/config/apply' && refusal) {
+        response.statusCode = refusal.status;
+        response.end(JSON.stringify({ message: refusal.message }));
+        return;
+      }
       response.end(JSON.stringify({ data: path === '/v1/config/apply' ? applied : previewed }));
     });
   });
@@ -59,6 +66,7 @@ beforeEach(() => {
   requests = [];
   detail = undefined;
   noChanges = false;
+  refusal = undefined;
   stdout = '';
   stderr = '';
   jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -267,18 +275,70 @@ describe('config apply says where it ran', () => {
     expect(requests[1]?.body['source']).toEqual({ repository: 'acme/agents', branch: 'main' });
   });
 
-  it('on its own when nothing changed and a person names the repository, without pruning', async () => {
-    noChanges = true;
-    const dir = checkout();
-    expect(await cli('apply', dir, '--yes')).toBe(EXIT.ok);
-    expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff']);
-    requests = [];
-    expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
-    expect(requests[1]).toMatchObject({
-      path: '/v1/config/apply',
-      body: { prune: false, source: { repository: 'acme/agents' } },
+  describe('when nothing changed', () => {
+    beforeEach(() => (noChanges = true));
+
+    // Without it Roark never learns where an unchanged agent is, or that its file was moved.
+    it('too, for every agent and without pruning', async () => {
+      const dir = checkout();
+      mkdirSync(join(dir, 'night'));
+      writeFileSync(join(dir, 'night/prompt.md'), 'Be quiet.\n');
+      writeFileSync(
+        join(dir, 'night/desk.yaml'),
+        'kind: agent\nname: night\nprompt: file://night/prompt.md\n',
+      );
+      expect(await cli('apply', dir)).toBe(EXIT.ok);
+      expect(sourcesSent()).toEqual([
+        ['/v1/config/diff', undefined],
+        [
+          '/v1/config/apply',
+          expect.objectContaining({
+            repository: 'acme/voice-agents',
+            branch: 'main',
+            agents: [
+              ...agents,
+              {
+                name: 'night',
+                file: 'night/desk.yaml',
+                valueFiles: [{ at: 'prompt', file: 'night/prompt.md' }],
+              },
+            ],
+          }),
+        ],
+      ]);
+      expect(requests[1]?.body).toMatchObject({ prune: false, resources: requests[0]?.body['resources'] });
+      expect(stderr).toBe('No changes; project already matches the config.\n');
     });
-    expect(stderr).toContain('Its repository is now acme/agents.');
+
+    it('not in a diff, and nothing at all outside a repository', async () => {
+      expect(await cli('diff', checkout())).toBe(EXIT.ok);
+      expect(await cli('apply', yamlDirectory())).toBe(EXIT.ok);
+      expect(requests.map(({ path }) => path)).toEqual(['/v1/config/diff', '/v1/config/diff']);
+    });
+
+    // A key that may only read passed such an apply before, and a build that runs it must not turn red.
+    it('and says so without failing when Roark does not take it', async () => {
+      refusal = { status: 403, message: 'This key does not have write permissions.' };
+      expect(await cli('apply', checkout())).toBe(EXIT.ok);
+      expect(stderr).toContain('No changes; project already matches the config.\n');
+      expect(stderr).toContain('Roark could not save where this config is in your repository: ');
+      expect(stderr).toContain('This key does not have write permissions.');
+    });
+
+    it('with the repository a person names, and fails when Roark does not take that one', async () => {
+      const dir = checkout();
+      expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
+      expect(requests[1]).toMatchObject({
+        path: '/v1/config/apply',
+        body: { prune: false, source: { repository: 'acme/agents' } },
+      });
+      expect(stderr).toContain('Its repository is now acme/agents.');
+
+      stderr = '';
+      refusal = { status: 403, message: 'This key does not have write permissions.' };
+      expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.auth);
+      expect(stderr).not.toContain('Its repository is now');
+    });
   });
 });
 
