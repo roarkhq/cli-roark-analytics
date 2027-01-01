@@ -315,13 +315,13 @@ describe('config apply says where it ran', () => {
       expect(stderr).toBe('No changes; project already matches the config.\n');
     });
 
-    it('and says where Roark still opens pull requests when this is another place', async () => {
+    it('and says which place Roark keeps when this is another one', async () => {
       keptSources = [{ repository: 'acme/agents', branch: 'main' }];
       const dir = checkout();
       expect(await cli('apply', dir)).toBe(EXIT.ok);
       expect(stderr).toBe(
         'No changes; project already matches the config.\n' +
-          'Roark still opens pull requests in acme/agents, branch main. ' +
+          'Roark keeps acme/agents, branch main, as the place of this config. ' +
           'To change that, add --repository acme/voice-agents.\n',
       );
       stderr = '';
@@ -330,7 +330,9 @@ describe('config apply says where it ran', () => {
         { repository: 'acme/night', branch: 'main' },
       ];
       await cli('apply', dir);
-      expect(stderr).toContain('in acme/agents and in acme/night, branch main. To change');
+      expect(stderr).toContain(
+        'Roark keeps acme/agents and acme/night, branch main, as the places of this config.',
+      );
     });
 
     it('not in a diff, and nothing at all outside a repository', async () => {

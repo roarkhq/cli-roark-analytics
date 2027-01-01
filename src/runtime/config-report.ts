@@ -36,7 +36,7 @@ export const sendSource = async (
 
 /**
  * The same for a source nobody asked to send: the project matches, so a failure is a line and not an error.
- * `howToChange` says what to do to move the pull requests to the repository of this apply.
+ * `howToChange` says what to do to make the repository of this apply the place of the config.
  */
 export const trySendSource = async (
   client: Roark,
@@ -48,11 +48,10 @@ export const trySendSource = async (
     const repository = bundle.source?.repository;
     if (kept.length === 0 || repository === undefined) return undefined;
     const places = kept.map(
-      (place) => `${place.repository}${place.branch ? `, branch ${place.branch}` : ''}`,
+      (place) => `${place.repository}${place.branch ? `, branch ${place.branch},` : ''}`,
     );
-    return `Roark still opens pull requests in ${places.join(' and in ')}. To change that, ${howToChange(
-      repository,
-    )}.`;
+    const asPlace = kept.length === 1 ? 'as the place of this config' : 'as the places of this config';
+    return `Roark keeps ${places.join(' and ')} ${asPlace}. To change that, ${howToChange(repository)}.`;
   } catch (error) {
     return `Roark could not save where this config is in your repository: ${
       error instanceof Error ? error.message : String(error)

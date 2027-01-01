@@ -195,8 +195,8 @@ export const registerConfigAsCodeCommands = (
         "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
         'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
         '',
-        'An apply with nothing to change tells it too, and then Roark keeps the repository and branch it opens pull',
-        'requests in. To change them on such an apply, add --repository.',
+        'An apply with nothing to change tells it too, and then Roark keeps the repository and branch it already has',
+        'as the place of this config. To change them on such an apply, add --repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
