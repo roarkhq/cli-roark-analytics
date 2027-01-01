@@ -2185,7 +2185,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'For an agent Roark runs only. The transcriber the main agent hears with. On the same provider its tuning stays. Null is taken only where it is what you read.',
+          'For an agent Roark runs only. The transcriber the main agent hears with. Another model keeps the tuning it supports: see `update.modelSwitch`. Null is taken only where it is what you read.',
         valueKind: 'object',
       },
       {
@@ -2222,7 +2222,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'For an agent Roark runs only. The text model the main agent thinks with, and the one chats run on. On the same provider its tuning stays. Null is taken only where it is what you read.',
+          'For an agent Roark runs only. The text model the main agent thinks with, and the one chats run on. Another model keeps the tuning it supports: see `update.modelSwitch`. Null is taken only where it is what you read.',
         valueKind: 'object',
       },
       {
@@ -2264,7 +2264,7 @@ export const COMMANDS: readonly CliCommand[] = [
         location: 'body',
         required: false,
         description:
-          'For an agent Roark runs only. The voice the main agent speaks with. On the same provider its tuning stays. Null is taken only where it is what you read.',
+          'For an agent Roark runs only. The voice the main agent speaks with. Another model keeps the tuning it supports: see `update.modelSwitch`. Null is taken only where it is what you read.',
         valueKind: 'object',
       },
       {
