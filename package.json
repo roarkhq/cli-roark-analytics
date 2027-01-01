@@ -1,6 +1,6 @@
 {
   "name": "@roarkanalytics/cli",
-  "version": "0.147.0",
+  "version": "0.150.0",
   "description": "The official command line interface for the Roark API",
   "author": "Roark <james@roark.ai>",
   "type": "commonjs",
@@ -31,7 +31,7 @@
     "fix": "eslint --fix . && prettier --write ."
   },
   "dependencies": {
-    "@roarkanalytics/sdk": "^12.0.0",
+    "@roarkanalytics/sdk": "^13.1.0",
     "commander": "^14.0.3",
     "jiti": "^2.4.2",
     "yaml": "^2.9.0"
@@ -94,6 +94,7 @@
     "./man/roark-autoimprove-job-guidance-send.1",
     "./man/roark-autoimprove-job-list.1",
     "./man/roark-autoimprove-job-promote.1",
+    "./man/roark-autoimprove-job-pull-request-create.1",
     "./man/roark-autoimprove-job-rollback.1",
     "./man/roark-benchmark-leaderboard-get.1",
     "./man/roark-benchmark-metric-list.1",
