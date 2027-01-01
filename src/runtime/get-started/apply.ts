@@ -61,8 +61,12 @@ export const applyConfig = async (
   say('');
   if (count === 0) {
     say('Nothing to apply: the project already matches this config.');
-    const unsent = await trySendSource(client, await submitted());
-    if (unsent !== undefined) say(note(unsent, color));
+    const line = await trySendSource(
+      client,
+      await submitted(),
+      (repository) => `run \`${applyCommand(binaryName, target)} --repository ${repository}\``,
+    );
+    if (line !== undefined) say(note(line, color));
     return { stopped: false, applied: undefined };
   }
 

@@ -30,6 +30,8 @@ let requests: { path: string; body: Record<string, unknown> }[];
 /** The server's note on the applied agent, which is where it says what happened to a draft. */
 let detail: string | undefined;
 let noChanges: boolean;
+/** The places an apply answers it kept. Not in the answer of a server from before this. */
+let keptSources: { repository: string; branch: string | null }[] | undefined;
 /** The answer to an apply, when the server refuses it. */
 let refusal: { status: number; message: string } | undefined;
 let stdout: string;
@@ -45,6 +47,7 @@ beforeAll(async () => {
       const applied = {
         changes: [{ ...CHANGE, status: 'applied', id: 'agent-id', ...(detail ? { detail } : {}) }],
         summary: { ...PREVIEW.summary, failed: 0 },
+        ...(keptSources ? { keptSources } : {}),
       };
       const previewed = noChanges ? { changes: [], summary: { ...PREVIEW.summary, update: 0 } } : PREVIEW;
       response.setHeader('content-type', 'application/json');
@@ -66,6 +69,7 @@ beforeEach(() => {
   requests = [];
   detail = undefined;
   noChanges = false;
+  keptSources = undefined;
   refusal = undefined;
   stdout = '';
   stderr = '';
@@ -295,6 +299,7 @@ describe('config apply says where it ran', () => {
           expect.objectContaining({
             repository: 'acme/voice-agents',
             branch: 'main',
+            isRepositoryNamed: false,
             agents: [
               ...agents,
               {
@@ -308,6 +313,24 @@ describe('config apply says where it ran', () => {
       ]);
       expect(requests[1]?.body).toMatchObject({ prune: false, resources: requests[0]?.body['resources'] });
       expect(stderr).toBe('No changes; project already matches the config.\n');
+    });
+
+    it('and says where Roark still opens pull requests when this is another place', async () => {
+      keptSources = [{ repository: 'acme/agents', branch: 'main' }];
+      const dir = checkout();
+      expect(await cli('apply', dir)).toBe(EXIT.ok);
+      expect(stderr).toBe(
+        'No changes; project already matches the config.\n' +
+          'Roark still opens pull requests in acme/agents, branch main. ' +
+          'To change that, add --repository acme/voice-agents.\n',
+      );
+      stderr = '';
+      keptSources = [
+        { repository: 'acme/agents', branch: null },
+        { repository: 'acme/night', branch: 'main' },
+      ];
+      await cli('apply', dir);
+      expect(stderr).toContain('in acme/agents and in acme/night, branch main. To change');
     });
 
     it('not in a diff, and nothing at all outside a repository', async () => {
@@ -330,7 +353,7 @@ describe('config apply says where it ran', () => {
       expect(await cli('apply', dir, '--repository', 'acme/agents')).toBe(EXIT.ok);
       expect(requests[1]).toMatchObject({
         path: '/v1/config/apply',
-        body: { prune: false, source: { repository: 'acme/agents' } },
+        body: { prune: false, source: { repository: 'acme/agents', isRepositoryNamed: true } },
       });
       expect(stderr).toContain('Its repository is now acme/agents.');
 

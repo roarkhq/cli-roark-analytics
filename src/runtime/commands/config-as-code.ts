@@ -193,8 +193,10 @@ export const registerConfigAsCodeCommands = (
         '',
         'An apply tells Roark the repository, branch and commit it ran from, the folder the paths in the config',
         "are read from and the file of each agent: from a GitHub Actions run's variables, else from git. Without",
-        'either it sends none of that. An apply with nothing to change tells it too. It never sends the sign-in',
-        'of a remote, or a path outside the repository.',
+        'either it sends none of that. It never sends the sign-in of a remote, or a path outside the repository.',
+        '',
+        'An apply with nothing to change tells it too, and then Roark keeps the repository and branch it opens pull',
+        'requests in. To change them on such an apply, add --repository.',
       ].join('\n'),
     )
     .action(async (path: string | undefined, options: Record<string, unknown>) => {
@@ -213,7 +215,7 @@ export const registerConfigAsCodeCommands = (
       if (pending === 0) {
         const submitted = await withSource(config, repository);
         if (repository !== undefined) {
-          await sendSource(client, submitted);
+          await sendSource(client, submitted, { isRepositoryNamed: true });
           write(
             `No changes; project already matches the config. Its repository is now ${repository}.`,
             process.stderr,
@@ -221,8 +223,8 @@ export const registerConfigAsCodeCommands = (
           return;
         }
         write('No changes; project already matches the config.', process.stderr);
-        const unsent = await trySendSource(client, submitted);
-        if (unsent !== undefined) write(unsent, process.stderr);
+        const line = await trySendSource(client, submitted, (name) => `add --repository ${name}`);
+        if (line !== undefined) write(line, process.stderr);
         return;
       }
       if (!json) write(formatChanges(preview.data as never), process.stderr);
